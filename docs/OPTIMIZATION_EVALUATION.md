@@ -59,7 +59,7 @@ The pinned OpenROAD RAM generator placed a separate `ibex_rf_32x32_2r1w` candida
 | Worst write-path setup and hold slack in the 8 ns probe | +3.826416 ns and +0.891041 ns |
 | Gate-trace modeled power | 7.628633 mW |
 
-OpenSTA used placement-estimated wire parasitics, 0.1 ns input slew, 20 fF output load and zero external delays. A 2,113 ns gate trace annotated 20,680 pins and left one pin unannotated for power. The earlier vectorless activity propagation failed to converge. OpenSTA wrote and independently reopened the placement timing Liberty. The separate detailed-route attempt reached its 540 s cap during pin-query initialization. Final routing, extracted STA, GDS, DRC, LVS and Ibex integration await qualification.
+OpenSTA used placement-estimated wire parasitics, 0.1 ns input slew, 20 fF output load and zero external delays. A 2,113 ns gate trace annotated 20,680 pins and left one pin unannotated for power. The earlier vectorless activity propagation failed to converge. OpenSTA wrote and independently reopened the placement timing Liberty. The separate detailed-route attempt reached its 540 s cap. Its last visible log line reported pin-query initialization. Final routing, extracted STA, GDS, DRC, LVS and Ibex integration await qualification.
 
 ### Shipped hard macros
 

@@ -106,6 +106,17 @@
           "through_line": 202,
           "sha256": "a453cbfde12776c9bec7106678b0fcf3bc7d1f7899f788b84088c140acb3d7d1"
         }
+      },
+      "repair_observation": {
+        "observed_utc_minute": "2026-12-04T20:11Z",
+        "completed_repair_iterations": 2,
+        "intermediate_router_markers_by_iteration": [11115, 7155, 6664],
+        "latest_met1_short_markers": 5201,
+        "native_log_prefix": {
+          "path": "experiments/m13-memory-routability-01/detailed-pass-02/openroad.log",
+          "through_line": 301,
+          "sha256": "800233af90a8a37122c9227578547a54313cdfe82cd8e4d4993ae38d7213f8a9"
+        }
       }
     }
   }

@@ -40,10 +40,11 @@ violations reported at that point were intermediate router markers. A separate
 uncapped retry uses the same saved inputs and a one-core, 768 MiB container.
 It completed the initial detail pass with 173,169 µm of preliminary wire and
 43,083 vias, then entered search and repair with 11,115 markers. Of those,
-8,050 were `met1` shorts. Global capacity was sufficient in the signal probe,
-and local shorts dominate the detailed router's repair workload. A terminal
-violation report and reopened checkpoint determine whether those repairs
-converge.
+8,050 were `met1` shorts. The first two repair iterations reduced the marker
+count to 7,155 and 6,664. At the second repair, 5,201 markers were `met1`
+shorts. Global capacity was sufficient in the signal probe, and local shorts
+dominate the detailed router's repair workload. A terminal violation report
+and reopened checkpoint determine whether those repairs converge.
 
 This signal-routing probe uses the reset-capable prototype before power-grid
 construction and clock-tree synthesis. The external DFFRF generator needs
