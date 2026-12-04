@@ -614,20 +614,44 @@ def render_campaign(root: Path, *, include_runs: bool = False) -> dict[str, Any]
 
 
 def campaign_markdown(root: Path, report: dict[str, Any]) -> None:
+    target = report["plan"].get("bringup_through")
     lines = [
         "# Optimization campaign",
         "",
         f"Campaign `{report['optimization_id']}` ended with "
         f"`{report['stop_reason'] or report['state']}`.",
         "",
-        "| Candidate | Core utilization | Strategy | Setup slack (ns) | Cell area (µm²) | Status |",
-        "| --- | ---: | --- | ---: | ---: | --- |",
     ]
+    if target:
+        lines.extend(
+            [
+                f"Bring-up checkpoint target `{target}`.",
+                "",
+                "| Candidate | Core utilization | Strategy | Latest verified checkpoint | Result |",
+                "| --- | ---: | --- | --- | --- |",
+            ]
+        )
+    else:
+        lines.extend(
+            [
+                "| Candidate | Core utilization | Strategy | Setup slack (ns) | "
+                "Cell area (µm²) | Status |",
+                "| --- | ---: | --- | ---: | ---: | --- |",
+            ]
+        )
     for entry in report["candidates"]:
         proposal = entry["proposal"]
         outcome = entry["outcome"] or {}
-        values = outcome.get("measured", {})
         util = proposal["parameter_changes"]["CORE_UTILIZATION"]
+        if target:
+            stages = outcome.get("verified_stages", ())
+            stage = stages[-1] if stages else "Unavailable"
+            lines.append(
+                f"| `{entry['id']}` | {util}% | {proposal['strategy']} | "
+                f"{stage} | {entry['reason'] or entry['state']} |"
+            )
+            continue
+        values = outcome.get("measured", {})
         slack = values.get("setup_worst_slack_ns")
         area = values.get("standard_cell_area_um2")
         lines.append(
@@ -636,14 +660,14 @@ def campaign_markdown(root: Path, report: dict[str, Any]) -> None:
             f"{area if area is not None else 'Unavailable'} | "
             f"{outcome.get('physical_feasibility', 'UNVERIFIED')} |"
         )
-    lines.extend(
-        [
-            "",
-            f"Physical feasible frontier size {len(report['feasible_frontiers']['physical'])}.",
-            "",
-            "[Structured report](report.json)",
-        ]
-    )
+    if not target:
+        lines.extend(
+            [
+                "",
+                f"Physical feasible frontier size {len(report['feasible_frontiers']['physical'])}.",
+            ]
+        )
+    lines.extend(["", "[Structured report](report.json)"])
     if (root / "visualizations" / MANIFEST).is_file():
         lines.extend(["", f"[Visual provenance](visualizations/{MANIFEST})"])
     with TemporaryDirectory(prefix=".report-", dir=root) as temp:

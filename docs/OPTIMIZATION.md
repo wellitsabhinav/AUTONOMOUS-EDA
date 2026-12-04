@@ -1,6 +1,6 @@
 # Budgeted physical-design optimization
 
-The optimizer proposes and executes isolated changes through the existing seven-stage ORFS controller. It reuses valid checkpoints after interruption, runs the independent DRC and LVS targets, and evaluates the resulting evidence. The physical profile requires setup and hold to pass at the original clock. Full acceptance includes the additional schema 1 gates.
+The optimizer proposes and executes isolated changes through the existing seven-stage ORFS controller. It reuses valid checkpoints after interruption. A timing-closure campaign runs the independent DRC and LVS targets and evaluates setup and hold at the original clock. Full acceptance includes the additional schema 1 gates. A bring-up campaign can stop at an earlier verified checkpoint.
 
 Install the base package on Linux or WSL2 for execution. The pinned image must already be cached. Use the [reference-index preparation steps](TIMING_DIAGNOSIS.md) to create a local GCD baseline copy. Keep its original evidence separate from the campaign directory.
 
@@ -24,4 +24,22 @@ With the `visuals` extra installed, `optimize run` and `resume` export campaign 
 
 `grid` visits the supplied values in order. `random` shuffles that same finite set with `--seed`. `guided` asks a local model to choose among remaining legal values. `paired` runs the first half as a grid and uses guided selection for the remaining reservations. A disabled or rejected model response uses the next legal grid value and records the fallback. Proposal effects and resource estimates remain predictions. The evaluator reads measured outcomes from the controller and verification artifacts.
 
-Ibex uses its own 8 ns constraints and baseline utilization of 50%. It supports planning, validation and retained-evidence comparison. Execution approval is limited to GCD in this release. See the [policy](OPTIMIZATION_POLICY.md), [schema](OPTIMIZATION_SCHEMA.md), [evaluation](OPTIMIZATION_EVALUATION.md) and [example gallery](EXAMPLE_GALLERY.md).
+## Ibex bring-up
+
+Use `--bringup-through` to check how the agent handles a larger design. Start with the [hash-verified Ibex reference](TIMING_DIAGNOSIS.md#reproduce-the-reference-runs) and a local model endpoint. This plan targets global routing with one candidate at Ibex's original 8 ns clock. The reference uses 50% core utilization.
+
+~~~sh
+autonomous-eda optimize plan experiments/ibex-bringup \
+  --baseline .local/diagnosis-reference/ibex --bringup-through grt \
+  --utilization 42 46 38 --strategy guided --max-candidates 1 \
+  --seconds 1000 --candidate-seconds 900 --stage-seconds 600 \
+  --memory-mib 2560 --storage-mib 768 --max-model-calls 1 \
+  --model qwen2.5-0.5b-instruct --endpoint http://127.0.0.1:18117/v1/chat/completions --json
+autonomous-eda optimize approve experiments/ibex-bringup --digest PLAN_DIGEST
+autonomous-eda optimize run experiments/ibex-bringup --no-render
+autonomous-eda optimize report experiments/ibex-bringup --json
+~~~
+
+Review the exact plan digest, stage target, legal utilization values and resource limits before approval. A bring-up run reports the verified stage sequence, model decision, terminal reason and available timing and PPA measurements. `VERIFIED_CHECKPOINT` means the requested native stage and its prerequisites rehashed. Physical feasibility still uses the existing gates. Use `--bringup-through finish` when the trial budget can cover detailed routing and stream-out.
+
+See the [policy](OPTIMIZATION_POLICY.md), [schema](OPTIMIZATION_SCHEMA.md), [evaluation](OPTIMIZATION_EVALUATION.md) and [example gallery](EXAMPLE_GALLERY.md).

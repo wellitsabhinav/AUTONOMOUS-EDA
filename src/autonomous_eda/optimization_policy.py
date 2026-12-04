@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 from typing import Any, Literal
 
 from .diagnosis import diagnose_source
+from .diagnostic_artifacts import STAGE_REPORTS
 from .evidence import GATES, SKY130_LIBRARY, Experiment
 from .manifest import ORFSManifest, fingerprint
 from .mcp.snapshot import Source, load_evidence
@@ -31,6 +32,9 @@ PHYSICAL = (
     "lvs",
 )
 FULL = tuple(dict.fromkeys((*PHYSICAL, *GATES)))
+CAMPAIGN_PHYSICAL = (*PHYSICAL, "timing_coverage", "extraction")
+CAMPAIGN_FULL = tuple(dict.fromkeys((*CAMPAIGN_PHYSICAL, *FULL)))
+BRINGUP_STAGES = tuple(spec.stage for spec in STAGE_REPORTS)
 OBJECTIVES = {
     "setup_worst_slack_ns": "max",
     "standard_cell_area_um2": "min",
@@ -55,6 +59,12 @@ PROTECTED = {
     "designs/sky130hd/gcd/config.mk": CONFIG_HASHES["gcd"],
     "designs/sky130hd/gcd/constraint.sdc": (
         "7dc2766d530b78c92e12c8e84462f8dade2f0bf2074e85580f7364976252767c"
+    ),
+}
+IBEX_PROTECTED = {
+    "designs/sky130hd/ibex/config.mk": CONFIG_HASHES["ibex"],
+    "designs/sky130hd/ibex/constraint.sdc": (
+        "81b51b72c9ac911abc0dbbfa5504c212f5afe615d011527ffdbd0efd4f08c7d4"
     ),
 }
 Strategy = Literal["grid", "random", "guided", "paired"]
@@ -103,6 +113,13 @@ class Budget:
     candidate_seconds: int = 900
     maximum_memory: int = 1200
     maximum_concurrency: int = 1
+    maximum_storage_mib: int = 1024
+    maximum_retries: int = 0
+    maximum_model_calls: int = 4
+    maximum_model_input_tokens: int = 32768
+    maximum_model_output_tokens: int = 192
+    maximum_no_progress: int = 4
+    stage_seconds: int = 120
 
     def __post_init__(self) -> None:
         for value, lower, upper in (
@@ -111,6 +128,13 @@ class Budget:
             (self.candidate_seconds, 1, 900),
             (self.maximum_memory, 128, 16384),
             (self.maximum_concurrency, 1, 1),
+            (self.maximum_storage_mib, 1, 16384),
+            (self.maximum_retries, 0, 2),
+            (self.maximum_model_calls, 0, 4),
+            (self.maximum_model_input_tokens, 0, 32768),
+            (self.maximum_model_output_tokens, 0, 192),
+            (self.maximum_no_progress, 1, 4),
+            (self.stage_seconds, 1, 900),
         ):
             if type(value) is not int or not lower <= value <= upper:
                 raise ValueError("Resource budget is outside the local optimization policy")
@@ -238,17 +262,22 @@ class Plan:
     objectives: tuple[str, ...]
     model: str = ""
     endpoint: str = ""
+    bringup_through: str | None = None
+
+    @property
+    def authorization_scope(self) -> str:
+        if self.baseline.design == "ibex" and self.bringup_through is None:
+            return "planning-only"
+        return f"local-{self.baseline.design}"
 
     @property
     def digest(self) -> str:
         return fingerprint(self.body())
 
     def body(self) -> dict[str, Any]:
-        return {
+        data = {
             **asdict(self),
-            "authorization_scope": "local-gcd"
-            if self.baseline.design == "gcd"
-            else "planning-only",
+            "authorization_scope": self.authorization_scope,
             "technology_identity": self.baseline.toolchain["library"],
             "constraint_identity": self.baseline.sdc_sha256,
             "original_clock_targets": {"core_clock_ns": self.baseline.clock},
@@ -258,6 +287,30 @@ class Plan:
             "required_verification_gates": {"physical": PHYSICAL, "full": FULL},
             "stop_criteria": ["candidate_limit", "finite_space", "deadline", "cancel", "integrity"],
         }
+        if self.bringup_through is None:
+            del data["bringup_through"]
+        if self.schema_version == 1:
+            data["budget"] = {
+                key: data["budget"][key]
+                for key in (
+                    "maximum_candidates",
+                    "maximum_runtime",
+                    "candidate_seconds",
+                    "maximum_memory",
+                    "maximum_concurrency",
+                )
+            }
+        else:
+            data["required_verification_gates"] = {
+                "physical": CAMPAIGN_PHYSICAL,
+                "full": CAMPAIGN_FULL,
+            }
+            data["stop_criteria"] += (
+                ["verified_physical_pass", "no_progress"]
+                if self.bringup_through is None
+                else ["verified_checkpoint"]
+            ) + ["invalid_model", "storage"]
+        return data
 
 
 def validate_changes(design: str, changes: Mapping[str, object]) -> dict[str, int]:
@@ -278,10 +331,25 @@ def validate_changes(design: str, changes: Mapping[str, object]) -> dict[str, in
 def validate_plan(plan: Plan) -> None:
     from .ai.gateway import Route
 
+    if plan.bringup_through is not None and (
+        plan.schema_version != 2 or plan.bringup_through not in BRINGUP_STAGES
+    ):
+        raise ValueError("Unsupported bring-up checkpoint")
     if bool(plan.model) != bool(plan.endpoint):
         raise ValueError("A local model requires a loopback endpoint")
     if plan.model:
         Route("local", plan.model, plan.endpoint)
+    if (
+        plan.schema_version == 2
+        and plan.strategy == "guided"
+        and (
+            not plan.model
+            or not plan.budget.maximum_model_calls
+            or not plan.budget.maximum_model_input_tokens
+            or plan.budget.maximum_model_output_tokens < 48
+        )
+    ):
+        raise ValueError("Guided campaigns require an approved model and a nonzero token budget")
     candidate_grid(plan)
 
 
@@ -292,7 +360,10 @@ def candidate_grid(plan: Plan) -> list[dict[str, int]]:
         or not -(2**31) <= plan.seed < 2**31
     ):
         raise ValueError("Unsupported search strategy or seed")
-    if (
+    if plan.bringup_through is not None:
+        if plan.objectives:
+            raise ValueError("Bring-up uses a stage target instead of optimization objectives")
+    elif (
         not plan.objectives
         or len(set(plan.objectives)) != len(plan.objectives)
         or set(plan.objectives) - OBJECTIVES.keys()
@@ -328,14 +399,19 @@ def candidate_manifest(plan: Plan, changes: dict[str, int]) -> ORFSManifest:
         REVISION,
         base.clock,
         base.cores,
-        plan.budget.candidate_seconds,
+        min(plan.budget.stage_seconds, plan.budget.candidate_seconds)
+        if plan.schema_version == 2
+        else plan.budget.candidate_seconds,
         core_utilization=selected["CORE_UTILIZATION"],
     )
 
 
 def load_plan(data: dict[str, Any], base: Baseline, run_root: Path) -> Plan:
+    version = data["schema_version"]
+    if type(version) is not int or version not in {1, 2}:
+        raise ValueError("Unsupported campaign schema")
     plan = Plan(
-        1,
+        version,
         data["optimization_id"],
         base,
         str(run_root),
@@ -346,6 +422,7 @@ def load_plan(data: dict[str, Any], base: Baseline, run_root: Path) -> Plan:
         tuple(data["objectives"]),
         data["model"],
         data["endpoint"],
+        data.get("bringup_through"),
     )
     if not isinstance(plan.optimization_id, str) or not re.fullmatch(
         "[0-9a-f]{32}", plan.optimization_id

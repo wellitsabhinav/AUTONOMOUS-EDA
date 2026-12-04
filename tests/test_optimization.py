@@ -1,12 +1,13 @@
 import json
 import subprocess
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from autonomous_eda.optimization import Campaign, Stop, Stopped
+from autonomous_eda.manifest import fingerprint
+from autonomous_eda.optimization import Campaign, Stop, Stopped, assess_progress
 from autonomous_eda.optimization_policy import (
     PHYSICAL,
     Baseline,
@@ -20,8 +21,9 @@ from autonomous_eda.optimization_policy import (
     validate_changes,
 )
 from autonomous_eda.optimization_proposer import select
-from autonomous_eda.optimization_results import Outcome, frontier, verdict
-from autonomous_eda.orfs import execute
+from autonomous_eda.optimization_results import Outcome, evaluate, frontier, verdict
+from autonomous_eda.orfs import execute, stage_plan
+from autonomous_eda.reference import IMAGE, REVISION
 
 
 @pytest.fixture
@@ -171,6 +173,69 @@ def test_physical_and_full_gate_profiles() -> None:
     assert verdict(gates, (*PHYSICAL, "equivalence")) == "BLOCKED"
     gates["setup"] = "FAILED"
     assert verdict(gates, PHYSICAL) == "FAILED"
+
+
+def test_ibex_bringup_binds_execution_scope_to_the_checkpoint(
+    campaign: tuple[Campaign, Plan],
+) -> None:
+    store, original = campaign
+    ibex = replace(original, schema_version=2, baseline=replace(original.baseline, design="ibex"))
+    assert ibex.authorization_scope == "planning-only"
+    assert "bringup_through" not in ibex.body()
+    bringup = replace(ibex, bringup_through="grt", objectives=())
+    assert bringup.authorization_scope == "local-ibex"
+    assert (
+        load_plan(json.loads(json.dumps(bringup.body())), bringup.baseline, store.root) == bringup
+    )
+    assert replace(bringup, bringup_through="route").digest != bringup.digest
+
+
+def test_bringup_stops_on_the_verified_stage_and_withholds_physical_feasibility(
+    campaign: tuple[Campaign, Plan], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store, original = campaign
+    plan = replace(original, schema_version=2, bringup_through="synth", objectives=())
+    changes = {"CORE_UTILIZATION": 30}
+    manifest = candidate_manifest(plan, changes)
+    odb, sdc = stage_plan(manifest)[0].outputs
+    tools = {"image": IMAGE, "orfs_revision": REVISION, "library": "lib"}
+    record: Any = {
+        "design": "gcd",
+        "platform": "sky130hd",
+        "source_revision": REVISION,
+        "corner": plan.baseline.corner,
+        "run_id": "candidate",
+        "origin": "controller",
+        "rtl_identity": fingerprint([IMAGE, plan.baseline.config, REVISION]),
+        "input_manifest": asdict(manifest),
+        "toolchain": tools,
+        "artifacts": {
+            odb: {"availability": "VERIFIED", "sha256": "odb"},
+            sdc: {"availability": "VERIFIED", "sha256": "sdc"},
+        },
+        "attempts": [{"stage": "synth", "state": "passed", "artifacts": {odb: "odb", sdc: "sdc"}}],
+        "verification_gates": {"synthesis": {"state": "PASSED"}},
+        "required_gates": [],
+        "provenance": {"memory_mib": plan.budget.maximum_memory, "input_error": None},
+        "metrics": {"clock_period_ns": {"value": plan.baseline.clock, "status": "MEASURED"}},
+    }
+    baseline: Any = {
+        **record,
+        "toolchain": {**tools, "openroad": "reported at finish"},
+        "metrics": {},
+    }
+    outcome = evaluate(plan, baseline, record, changes, attested=True, run_bound=True)
+    assert outcome.verified_stages == ("synth",)
+    assert not outcome.execution_completed
+    assert outcome.physical_feasibility == "UNVERIFIED"
+    monkeypatch.setattr(
+        "autonomous_eda.optimization.current_outcomes", lambda *args, **kwargs: {"result": outcome}
+    )
+    assert assess_progress(store, plan, baseline, []) == Stop.VERIFIED_CHECKPOINT
+
+    record["artifacts"][odb]["sha256"] = "changed"
+    changed = evaluate(plan, baseline, record, changes, attested=True, run_bound=True)
+    assert changed.verified_stages == ()
 
 
 def test_pareto_excludes_failed_and_unknown_objectives(campaign: tuple[Campaign, Plan]) -> None:

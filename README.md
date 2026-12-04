@@ -865,7 +865,9 @@ autonomous-eda artifacts render experiments/gcd-search --all
 
 *Sky130HD GCD campaign `3563e8e28ec145239fc5f6f1a0ab9f69`, original 1.1 ns clock. Four candidates completed and passed hold and layout checks. All failed setup, leaving the feasible frontier empty.* [Measured campaign](docs/OPTIMIZATION_EVALUATION.md) · [Figure provenance](docs/images/examples/optimization/provenance.json)
 
-The measured campaign used a paired strategy and included a live-model choice at 42% and a deterministic fallback at 24%. The best setup candidate at 30% gained 0.02657 ns while increasing area by 48.80 µm². The 24% run saved 175.16 µm² and gave up 0.00481 ns of setup slack relative to the baseline. The points measure trade-offs among infeasible designs. Ibex supports candidate planning and retained comparisons. The approval scope for live execution is GCD.
+The measured campaign used a paired strategy and included a live-model choice at 42% and a deterministic fallback at 24%. The best setup candidate at 30% gained 0.02657 ns while increasing area by 48.80 µm². The 24% run saved 175.16 µm² and gave up 0.00481 ns of setup slack relative to the baseline. The points measure trade-offs among infeasible designs.
+
+For a larger first-pass trial, use `--bringup-through grt` to run Ibex through a verified global-route checkpoint. The campaign records timing and PPA observations as native reports become available. [Ibex bring-up workflow](docs/OPTIMIZATION.md#ibex-bring-up)
 
 ## CLI reference
 
@@ -892,7 +894,8 @@ Most commands return 0 when the requested operation completes, 2 on invalid inpu
 | `--wall-clock-seconds` | `run` and physical `resume` | Stop the current invocation at its wall deadline. Omitted means no new invocation deadline. Manifest and saved retry budgets still apply. |
 | `--max-artifact-mib` | `run` and physical `resume` | Stop when periodic run-tree byte accounting reaches the configured budget. Omitted means no new invocation artifact cap. |
 | `--max-tool-processes` | `run` and physical `resume` | Set Docker pids limit for processes and threads, up to 65,536. |
-| `--max-retries` | `run` and physical `resume` | Additional dispatches per stage (0–100). Zero permits the first attempt. Saved retry policy remains binding. |
+| `--max-retries` | `run`, physical `resume`, `optimize plan` | Additional dispatches per stage. `run` and `resume` accept 0–100. Optimization accepts 0–2 and defaults to zero. Saved retry limits apply on resume. |
+| `--bringup-through` | `optimize plan` | End the campaign after the first candidate reaches the specified verified ORFS checkpoint. |
 | `--profile` | `verify`, `report`, `resume` and `optimize frontier` | Acceptance supports `rtl`, `rtl-formal`, `physical` and `full`. Frontier limits choices to `physical` (default) and `full`. |
 | `--coverage` | `verify` | Run pinned OpenSTA coverage on eligible physical evidence. |
 | `--decks` | `verify` | Rerun the independent pinned DRC and LVS decks. |

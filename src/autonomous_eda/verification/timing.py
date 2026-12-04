@@ -195,6 +195,9 @@ def run_coverage(
     evidence: Experiment,
     policy: Policy,
     cancelled: Callable[[], bool],
+    *,
+    memory_mib: int = 1200,
+    timeout_seconds: int | None = None,
 ) -> dict[str, Any]:
     files: dict[str, str] = {}
     runs: list[Execution] = []
@@ -246,9 +249,9 @@ def run_coverage(
             "--cpus",
             "1",
             "--memory",
-            "1200m",
+            f"{memory_mib}m",
             "--memory-swap",
-            "1200m",
+            f"{memory_mib}m",
             "--pids-limit",
             "128",
             "-v",
@@ -273,11 +276,19 @@ def run_coverage(
 
         started = timestamp()
         context = ResourceContext(
-            work, "timing_coverage", evidence["run_id"], container, IMAGE, 1, 1200 * 2**20, 128, 0
+            work,
+            "timing_coverage",
+            evidence["run_id"],
+            container,
+            IMAGE,
+            1,
+            memory_mib * 2**20,
+            128,
+            0,
         )
         code, elapsed = execute(
             command,
-            policy.timeout_seconds,
+            min(policy.timeout_seconds, timeout_seconds or policy.timeout_seconds),
             stdout,
             container,
             resources=context,

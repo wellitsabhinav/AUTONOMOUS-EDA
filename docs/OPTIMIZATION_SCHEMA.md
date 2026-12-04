@@ -4,10 +4,10 @@ Both report formats use schema version 1.
 
 | Optimization record | Fields |
 | --- | --- |
-| Plan | Campaign ID, baseline run and evidence digests, design, top, immutable RTL and SDC identity, clock and corner, toolchain, parameter registry, grid, seed, strategy, objectives, budgets and stop criteria |
+| Plan | Campaign ID, baseline run and evidence digests, design, top, immutable RTL and SDC identity, clock and corner, toolchain, parameter registry, grid, seed, strategy, objectives or bring-up stage, budgets and stop criteria |
 | Approval | Plan and baseline digests, approval time, expiration and policy |
 | Candidate | ID, parent digest, baseline identity, typed parameter delta, strategy, predicted effects and risks, diagnosis citations, resource bounds and verification requirements |
-| Outcome | Execution completion, physical feasibility, full acceptance, every independent gate, exclusions, comparison compatibility, measured metrics, deltas and supporting hashes |
+| Outcome | Execution completion, verified bring-up stages, physical feasibility, full acceptance, every independent gate, exclusions, comparison compatibility, measured metrics, deltas and supporting hashes |
 | Campaign report | Plan, approval, candidates, events, budget consumption, terminal reason and feasible frontiers |
 
 The campaign journal binds candidate IDs to controller run IDs. The report rehashes retained artifacts before assigning current feasibility. Missing metrics are null. Timing deltas are absolute because percentages of signed slack are misleading. Area, power and routing percentages require positive denominators. The recorded runtime sums verified controller and verification attempts where those logs are available. Peak process or container memory remains unavailable when unmeasured.

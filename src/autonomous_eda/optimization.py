@@ -6,7 +6,7 @@ import json
 import sqlite3
 import subprocess
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from dataclasses import asdict
 from enum import StrEnum
@@ -14,12 +14,22 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from .ai.gateway import Request
 from .doctor import available_cpus, memory_bytes
 from .evidence import Experiment
-from .experiment import continue_run, execution_lock, initialize, report, verify
+from .experiment import (
+    RetryLimit,
+    continue_run,
+    dispatch_classification,
+    execution_lock,
+    initialize,
+    report,
+    verify,
+)
 from .manifest import fingerprint, load_manifest
 from .mcp.snapshot import Source, ordinary
 from .optimization_policy import (
+    IBEX_PROTECTED,
     PROTECTED,
     Plan,
     candidate_grid,
@@ -27,12 +37,16 @@ from .optimization_policy import (
     candidate_manifest,
     identify_baseline,
     load_plan,
+    registry,
+    snapshot,
     validate_plan,
 )
 from .optimization_proposer import propose
-from .optimization_results import Outcome, evaluate, frontier
+from .optimization_results import Outcome, evaluate, frontier, metric
 from .orfs import FLOW, DispatchStopped, preflight
+from .qualification import qualify
 from .reference import IMAGE
+from .verification.report import report_run, verify_run
 
 APPLICATION_ID = 0x4145444F
 
@@ -51,6 +65,13 @@ class Stop(StrEnum):
     USER_CANCELLED = "USER_CANCELLED"
     SEARCH_COMPLETE = "SEARCH_COMPLETE"
     EXECUTION_FAILURE = "EXECUTION_FAILURE"
+    VERIFIED_PHYSICAL_PASS = "VERIFIED_PHYSICAL_PASS"
+    VERIFIED_CHECKPOINT = "VERIFIED_CHECKPOINT"
+    NO_PROGRESS = "NO_PROGRESS"
+    MODEL_BUDGET = "MODEL_BUDGET"
+    INVALID_MODEL = "INVALID_MODEL"
+    STORAGE_LIMIT = "STORAGE_LIMIT"
+    RETRY_LIMIT = "RETRY_LIMIT"
 
 
 class Stopped(DispatchStopped):
@@ -140,7 +161,7 @@ class Campaign:
 
     def approve(self, digest: str) -> None:
         plan, _ = self.checked_plan()
-        if plan.baseline.design != "gcd":
+        if plan.authorization_scope == "planning-only":
             with self.connect() as db:
                 self.event(
                     db,
@@ -186,6 +207,10 @@ class Campaign:
                 Stop.MAX_CANDIDATES_REACHED,
                 Stop.SEARCH_COMPLETE,
                 Stop.NO_LEGAL_CANDIDATES,
+                Stop.VERIFIED_PHYSICAL_PASS,
+                Stop.VERIFIED_CHECKPOINT,
+                Stop.NO_PROGRESS,
+                Stop.MODEL_BUDGET,
             }
             else "FAILED"
         )
@@ -258,6 +283,18 @@ class Campaign:
                 "cores": plan.baseline.cores,
             },
         }
+        if plan.schema_version == 2:
+            parameter = registry(plan.baseline.design)["CORE_UTILIZATION"]
+            proposal["action"] = {
+                "id": "set_core_utilization",
+                "parameter": parameter.name,
+                "original": parameter.baseline,
+                "value": changes[parameter.name],
+                "allowed_values": plan.grid[parameter.name],
+                "range": [parameter.minimum, parameter.maximum],
+                "confidence": "direction_uncertain",
+                "rerun_from": parameter.restart,
+            }
         now = time.time()
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -291,6 +328,18 @@ class Campaign:
                 (state, time.time(), reason, pack(asdict(outcome)) if outcome else None, cid),
             )
             self.event(db, state, {"candidate_id": cid, "reason": reason})
+            if outcome is not None:
+                self.event(
+                    db,
+                    "EVALUATING",
+                    {
+                        "candidate_id": cid,
+                        "run_id": outcome.evidence["run_id"],
+                        "outcome_sha256": fingerprint(asdict(outcome)),
+                        "physical_feasibility": outcome.physical_feasibility,
+                        "verified_stages": outcome.verified_stages,
+                    },
+                )
 
     def bind_run(self, cid: str, run_id: str) -> None:
         with self.connect() as db:
@@ -302,8 +351,39 @@ class Campaign:
         with self.connect() as db:
             self.event(db, kind, detail)
 
+    def events(self, *kinds: str) -> list[dict[str, Any]]:
+        with self.connect() as db:
+            return [
+                {**dict(row), "detail": json.loads(row["detail"])}
+                for row in db.execute("SELECT * FROM events ORDER BY seq")
+                if not kinds or row["kind"] in kinds
+            ]
 
-def attest(docker: str, timeout: float) -> None:
+    def reserve_model(self, plan: Plan, request: Request, decision: int) -> float:
+        remaining = self.remaining(plan)
+        calls = [row["detail"] for row in self.events("MODEL_RESERVED")]
+        budget = plan.budget
+        if (
+            len(calls) >= budget.maximum_model_calls
+            or sum(row["input_tokens"] for row in calls) + request.input_reserve
+            > budget.maximum_model_input_tokens
+            or sum(row["output_tokens"] for row in calls) + request.output_tokens
+            > budget.maximum_model_output_tokens
+        ):
+            raise Stopped(Stop.MODEL_BUDGET)
+        self.record(
+            "MODEL_RESERVED",
+            {
+                "decision": decision,
+                "request_sha256": request.context_digest,
+                "input_tokens": request.input_reserve,
+                "output_tokens": request.output_tokens,
+            },
+        )
+        return remaining
+
+
+def attest(docker: str, timeout: float, protected: dict[str, str]) -> None:
     check = subprocess.run(
         [
             docker,
@@ -318,7 +398,7 @@ def attest(docker: str, timeout: float) -> None:
             "--entrypoint",
             "sha256sum",
             IMAGE,
-            *PROTECTED,
+            *protected,
         ],
         capture_output=True,
         text=True,
@@ -330,7 +410,7 @@ def attest(docker: str, timeout: float) -> None:
         or dict(
             (name, digest) for digest, name in (line.split() for line in check.stdout.splitlines())
         )
-        != PROTECTED
+        != protected
     ):
         raise Stopped(Stop.BASELINE_INTEGRITY_FAILURE)
 
@@ -351,11 +431,15 @@ def candidate_root(campaign: Campaign, cid: str) -> Path:
     return parent / cid
 
 
+def retained_bytes(root: Path) -> int:
+    return sum(
+        path.stat().st_size for path in root.rglob("*") if not path.is_symlink() and path.is_file()
+    )
+
+
 def run_candidate(
     campaign: Campaign, plan: Plan, baseline: Experiment, entry: dict[str, Any]
 ) -> None:
-    from .optimization_policy import snapshot
-
     cid, proposal = entry["id"], entry["proposal"]
     changes = proposal["parameter_changes"]
     if (
@@ -368,14 +452,20 @@ def run_candidate(
         raise Stopped(Stop.AUTHORIZATION_REVOKED)
     run_root = candidate_root(campaign, cid)
     manifest = candidate_manifest(plan, changes)
+    storage_checked = float("-inf")
 
     def guard() -> float:
+        nonlocal storage_checked
         remaining = min(
             campaign.remaining(plan),
             float(entry["started"]) + plan.budget.candidate_seconds - time.time(),
         )
         if remaining <= 0:
             raise Stopped(Stop.TIMEOUT)
+        if plan.schema_version == 2 and time.monotonic() - storage_checked >= 0.75:
+            if retained_bytes(campaign.root) >= plan.budget.maximum_storage_mib * 2**20:
+                raise Stopped(Stop.STORAGE_LIMIT)
+            storage_checked = time.monotonic()
         return remaining
 
     def check_tree() -> None:
@@ -413,10 +503,40 @@ def run_candidate(
         if entry["run_id"] is None and recorded["attempts"]:
             raise Stopped(Stop.AUTHORIZATION_REVOKED)
         campaign.bind_run(cid, run_id)
-        implemented = continue_run(run_root, guard=guard)
-        if implemented:
+        campaign.record("EXECUTING", {"candidate_id": cid, "run_id": run_id})
+        timed_out = False
+        try:
+            reached = continue_run(
+                run_root,
+                guard=guard,
+                max_retries=plan.budget.maximum_retries if plan.schema_version == 2 else None,
+                through_stage=plan.bringup_through,
+            )
+        except Stopped as error:
+            if plan.bringup_through is None or error.reason != Stop.TIMEOUT:
+                raise
+            reached, timed_out = False, True
+        if reached and plan.bringup_through is None:
+            campaign.record("VERIFYING", {"candidate_id": cid, "run_id": run_id})
             verify(run_root, guard=guard)
-        guard()
+            if plan.schema_version == 2:
+                matrix = report_run(run_root, "physical")
+                if matrix["gates"]["timing_coverage"]["status"] not in {"PASSED", "FAILED"}:
+
+                    def cancelled() -> bool:
+                        guard()
+                        return False
+
+                    verify_run(
+                        run_root,
+                        "physical",
+                        coverage=True,
+                        cancelled=cancelled,
+                        coverage_memory_mib=plan.budget.maximum_memory,
+                        coverage_timeout_seconds=plan.budget.stage_seconds,
+                    )
+        if not timed_out:
+            guard()
         try:
             fresh, _ = campaign.checked_plan()
         except (OSError, ValueError, sqlite3.Error, KeyError) as error:
@@ -424,18 +544,56 @@ def run_candidate(
         if fresh.digest != plan.digest:
             raise Stopped(Stop.BASELINE_INTEGRITY_FAILURE)
         result = snapshot(run_root)
-        outcome = evaluate(
-            plan, baseline, result, changes, attested=True, run_bound=result["run_id"] == run_id
+        qualification = (
+            qualify(run_root, evidence=result)
+            if plan.schema_version == 2 and reached and plan.bringup_through in {None, "finish"}
+            else None
         )
-        reason = None if implemented else Stop.EXECUTION_FAILURE
-        if implemented and outcome.gates["artifact_integrity"] != "PASSED":
+        outcome = evaluate(
+            plan,
+            baseline,
+            result,
+            changes,
+            attested=True,
+            run_bound=result["run_id"] == run_id,
+            qualification=qualification,
+        )
+        reason = None if reached else Stop.EXECUTION_FAILURE
+        if reached and outcome.gates["artifact_integrity"] != "PASSED":
             reason = Stop.REQUIRED_EVIDENCE_MISSING
-        if any(item.get("exit_code") == 124 for item in result["attempts"][-1:]):
+        if timed_out or any(item.get("exit_code") == 124 for item in result["attempts"][-1:]):
             reason = Stop.TIMEOUT
-        if any(item.get("exit_code") == 137 for item in result["attempts"][-1:]):
+        if any(
+            dispatch_classification(run_root / item["log"]) == "CONFIRMED_OOM"
+            for item in result["attempts"][-1:]
+        ):
             reason = Stop.RESOURCE_LIMIT
-        campaign.finish_candidate(cid, "COMPLETED" if implemented else "FAILED", reason, outcome)
-        if reason == Stop.RESOURCE_LIMIT:
+        if (
+            plan.schema_version == 2
+            and reached
+            and plan.bringup_through is None
+            and (
+                not outcome.comparable
+                or any(
+                    outcome.gates.get(gate) in {None, "BLOCKED", "NOT_CHECKED"}
+                    for gate in ("extraction", "timing_coverage", "setup", "hold")
+                )
+            )
+        ):
+            reason = Stop.REQUIRED_EVIDENCE_MISSING
+        if (
+            reached
+            and plan.bringup_through is not None
+            and plan.bringup_through not in outcome.verified_stages
+        ):
+            reason = Stop.REQUIRED_EVIDENCE_MISSING
+        state = (
+            "COMPLETED"
+            if reached and (plan.bringup_through is None or reason is None)
+            else "FAILED"
+        )
+        campaign.finish_candidate(cid, state, reason, outcome)
+        if reason in {Stop.RESOURCE_LIMIT, Stop.REQUIRED_EVIDENCE_MISSING}:
             campaign.stop(reason)
     except Stopped as error:
         campaign.finish_candidate(
@@ -443,6 +601,8 @@ def run_candidate(
         )
         if error.reason not in {Stop.TIMEOUT}:
             raise
+    except RetryLimit:
+        campaign.finish_candidate(cid, "FAILED", Stop.RETRY_LIMIT)
     except (OSError, ValueError, sqlite3.Error, KeyError) as error:
         campaign.finish_candidate(cid, "FAILED", Stop.EXECUTION_FAILURE)
         campaign.record(
@@ -460,7 +620,7 @@ def run(campaign: Campaign) -> None:
                 plan, baseline = campaign.checked_plan()
             except (OSError, ValueError, sqlite3.Error, KeyError) as error:
                 raise Stopped(Stop.BASELINE_INTEGRITY_FAILURE) from error
-            if plan.baseline.design != "gcd":
+            if plan.authorization_scope == "planning-only":
                 raise Stopped(Stop.UNSUPPORTED_CONFIGURATION)
             require_resources(plan)
             campaign.remaining(plan)
@@ -476,8 +636,26 @@ def run(campaign: Campaign) -> None:
                 docker = preflight()
             except (OSError, ValueError) as error:
                 raise Stopped(Stop.UNSUPPORTED_CONFIGURATION) from error
-            attest(docker, campaign.remaining(plan))
-            campaign.record("ATTESTED", {"image": IMAGE, "protected_inputs": PROTECTED})
+            protected = (
+                {**PROTECTED, **IBEX_PROTECTED} if plan.baseline.design == "ibex" else PROTECTED
+            )
+            attest(docker, campaign.remaining(plan), protected)
+            campaign.record("ATTESTED", {"image": IMAGE, "protected_inputs": protected})
+            campaign.record(
+                "OBSERVING",
+                {
+                    "run_id": plan.baseline.run_id,
+                    "baseline_digest": plan.baseline.digest,
+                },
+            )
+            campaign.record(
+                "DIAGNOSING",
+                {
+                    "run_id": plan.baseline.run_id,
+                    "diagnosis_sha256": plan.baseline.diagnosis_identity,
+                    "evidence_references": sorted(plan.baseline.evidence),
+                },
+            )
             while True:
                 campaign.remaining(plan)
                 entries = campaign.entries()
@@ -487,6 +665,11 @@ def run(campaign: Campaign) -> None:
                     if campaign.row()["state"] != "EXECUTING":
                         break
                     continue
+                if plan.schema_version == 2:
+                    stop = assess_progress(campaign, plan, baseline, entries)
+                    if stop is not None:
+                        campaign.stop(stop)
+                        break
                 if len(entries) >= plan.budget.maximum_candidates:
                     campaign.stop(Stop.MAX_CANDIDATES_REACHED)
                     break
@@ -499,15 +682,45 @@ def run(campaign: Campaign) -> None:
                 if not available:
                     campaign.stop(Stop.SEARCH_COMPLETE if entries else Stop.NO_LEGAL_CANDIDATES)
                     break
-                choice, strategy, events = propose(plan, baseline, available, entries)
-                for event in events:
-                    campaign.record("PROPOSER", event)
+                decision = len(entries) + 1
+                campaign.record(
+                    "PROPOSING",
+                    {
+                        "decision": decision,
+                        "run_id": plan.baseline.run_id,
+                        "diagnosis_sha256": plan.baseline.diagnosis_identity,
+                        "available": available,
+                    },
+                )
+
+                def reserve_call(request: Request) -> float:
+                    return campaign.reserve_model(plan, request, decision)
+
+                choice, strategy = select_candidate(
+                    campaign,
+                    plan,
+                    baseline,
+                    available,
+                    entries,
+                    decision,
+                    reserve_call,
+                )
                 try:
                     fresh, _ = campaign.checked_plan()
                 except (OSError, ValueError, sqlite3.Error, KeyError) as error:
                     raise Stopped(Stop.BASELINE_INTEGRITY_FAILURE) from error
                 if fresh.digest != plan.digest:
                     raise Stopped(Stop.BASELINE_INTEGRITY_FAILURE)
+                if choice not in available:
+                    raise Stopped(Stop.UNSUPPORTED_CONFIGURATION)
+                campaign.record(
+                    "VALIDATING",
+                    {
+                        "decision": decision,
+                        "plan_digest": plan.digest,
+                        "candidate_id": candidate_id(plan, choice),
+                    },
+                )
                 campaign.reserve(plan, choice, strategy)
         except Stopped as error:
             campaign.stop(error.reason)
@@ -526,18 +739,70 @@ def run(campaign: Campaign) -> None:
             raise
 
 
-def campaign_report(campaign: Campaign) -> dict[str, Any]:
-    from .optimization_policy import snapshot
+def select_candidate(
+    campaign: Campaign,
+    plan: Plan,
+    baseline: Experiment,
+    available: list[dict[str, int]],
+    entries: list[dict[str, Any]],
+    decision: int,
+    reserve_call: Callable[[Request], float],
+) -> tuple[dict[str, int], str]:
+    if plan.schema_version == 2:
+        for row in campaign.events("SELECTING"):
+            detail = row["detail"]
+            if detail["decision"] == decision:
+                return dict(detail["changes"]), str(detail["strategy"])
+        if any(row["detail"]["decision"] == decision for row in campaign.events("MODEL_RESERVED")):
+            campaign.record(
+                "PROPOSER",
+                {
+                    "decision": decision,
+                    "state": "REJECTED",
+                    "reason": "interrupted_model_call",
+                },
+            )
+            raise Stopped(Stop.INVALID_MODEL)
+    choice, strategy, events = propose(
+        plan,
+        baseline,
+        available,
+        entries,
+        reserve_call=reserve_call if plan.schema_version == 2 else None,
+    )
+    for event in events:
+        campaign.record("PROPOSER", {**event, "decision": decision})
+    if plan.schema_version == 2:
+        recent = campaign.events("PROPOSER")[-2:]
+        if len(recent) == 2 and all(row["detail"]["state"] == "REJECTED" for row in recent):
+            raise Stopped(Stop.INVALID_MODEL)
+        campaign.record(
+            "SELECTING",
+            {
+                "decision": decision,
+                "changes": choice,
+                "strategy": strategy,
+                "candidate_id": candidate_id(plan, choice),
+            },
+        )
+    return choice, strategy
 
-    row = campaign.row()
-    plan, baseline = campaign.checked_plan()
-    entries = campaign.entries()
+
+def current_outcomes(
+    campaign: Campaign,
+    plan: Plan,
+    baseline: Experiment,
+    entries: list[dict[str, Any]],
+    *,
+    strict: bool = False,
+) -> dict[str, Outcome]:
     outcomes = {}
     for entry in entries:
         if entry["outcome"] is None:
             continue
         try:
-            source = snapshot(candidate_root(campaign, entry["id"]))
+            root = candidate_root(campaign, entry["id"])
+            source = snapshot(root)
             old = entry["outcome"]["evidence"]
             proposal = entry["proposal"]
             bound = (
@@ -550,6 +815,15 @@ def campaign_report(campaign: Campaign) -> dict[str, Any]:
                 for name, item in source["artifacts"].items()
                 if item["availability"] == "VERIFIED"
             }
+            qualification = (
+                qualify(root, evidence=source)
+                if plan.schema_version == 2 and entry["outcome"]["execution_completed"]
+                else None
+            )
+            if qualification is not None:
+                evidence_unchanged &= (
+                    old.get("qualification_sha256") == qualification["qualification_sha256"]
+                )
             value = evaluate(
                 plan,
                 baseline,
@@ -557,17 +831,59 @@ def campaign_report(campaign: Campaign) -> dict[str, Any]:
                 proposal["parameter_changes"],
                 attested=bound and evidence_unchanged,
                 run_bound=bound,
+                qualification=qualification,
             )
+            if strict and not (bound and evidence_unchanged):
+                raise Stopped(Stop.REQUIRED_EVIDENCE_MISSING)
             entry["outcome"] = asdict(value)
             outcomes[entry["id"]] = value
         except (OSError, ValueError, sqlite3.Error, KeyError):
+            if strict:
+                raise Stopped(Stop.REQUIRED_EVIDENCE_MISSING) from None
             entry["outcome"] = None
             entry["evidence_status"] = "UNAVAILABLE"
-    with campaign.connect() as db:
-        events = [
-            {**dict(event), "detail": json.loads(event["detail"])}
-            for event in db.execute("SELECT * FROM events ORDER BY seq")
-        ]
+    return outcomes
+
+
+def assess_progress(
+    campaign: Campaign,
+    plan: Plan,
+    baseline: Experiment,
+    entries: list[dict[str, Any]],
+) -> Stop | None:
+    outcomes = current_outcomes(campaign, plan, baseline, entries, strict=True)
+    if plan.bringup_through is not None:
+        if any(plan.bringup_through in item.verified_stages for item in outcomes.values()):
+            return Stop.VERIFIED_CHECKPOINT
+        return None
+    if frontier(outcomes, plan.objectives, "physical"):
+        return Stop.VERIFIED_PHYSICAL_PASS
+    best = metric(baseline, "setup_worst_slack_ns")
+    unsuccessful = 0
+    for entry in entries:
+        outcome = outcomes.get(entry["id"])
+        slack = (
+            outcome.measured["setup_worst_slack_ns"]
+            if outcome and "setup_worst_slack_ns" in outcome.differences
+            else None
+        )
+        if slack is not None and (best is None or slack > best):
+            best, unsuccessful = slack, 0
+        else:
+            unsuccessful += 1
+    return Stop.NO_PROGRESS if unsuccessful >= plan.budget.maximum_no_progress else None
+
+
+def campaign_report(campaign: Campaign) -> dict[str, Any]:
+    row = campaign.row()
+    plan, baseline = campaign.checked_plan()
+    entries = campaign.entries()
+    outcomes = current_outcomes(campaign, plan, baseline, entries)
+    events = campaign.events()
+    calls = [event["detail"] for event in events if event["kind"] == "MODEL_RESERVED"]
+    qualification = (
+        qualify(campaign.baseline_root(), evidence=baseline) if plan.schema_version == 2 else None
+    )
     return {
         "schema_version": 1,
         "optimization_id": plan.optimization_id,
@@ -578,7 +894,7 @@ def campaign_report(campaign: Campaign) -> dict[str, Any]:
             key: value for key, value in plan.body().items() if key not in {"run_root", "endpoint"}
         },
         "approval": json.loads(row["approval"]) if row["approval"] else None,
-        "baseline": asdict(evaluate(plan, baseline, baseline)),
+        "baseline": asdict(evaluate(plan, baseline, baseline, qualification=qualification)),
         "candidates": entries,
         "events": events,
         "feasible_frontiers": {
@@ -587,6 +903,9 @@ def campaign_report(campaign: Campaign) -> dict[str, Any]:
         },
         "budget_consumption": {
             "candidates": len(entries),
+            "model_calls_reserved": len(calls),
+            "model_input_tokens_reserved": sum(call["input_tokens"] for call in calls),
+            "model_output_tokens_reserved": sum(call["output_tokens"] for call in calls),
             "candidate_wall_seconds": sum(
                 (entry["ended"] or time.time()) - entry["started"] for entry in entries
             ),
@@ -607,6 +926,6 @@ def new_plan(
     base, _ = identify_baseline(baseline)
     if baseline.is_relative_to(campaign.root) or campaign.root.is_relative_to(baseline):
         raise ValueError("Campaign and baseline directories must be isolated")
-    plan = Plan(1, uuid4().hex, base, str(campaign.root), **options)
+    plan = Plan(2, uuid4().hex, base, str(campaign.root), **options)
     campaign.create(plan, baseline)
     return plan

@@ -8,7 +8,7 @@ from pathlib import Path
 from .ai.gateway import Route
 from .mcp.snapshot import Source
 from .optimization import Campaign, campaign_report, new_plan, run
-from .optimization_policy import OBJECTIVES, Budget, candidate_grid
+from .optimization_policy import BRINGUP_STAGES, OBJECTIVES, Budget, candidate_grid
 
 
 def configure(parser: argparse.ArgumentParser) -> None:
@@ -23,7 +23,19 @@ def configure(parser: argparse.ArgumentParser) -> None:
     plan.add_argument("--seconds", type=int, default=3600)
     plan.add_argument("--candidate-seconds", type=int, default=900)
     plan.add_argument("--memory-mib", type=int, default=1200)
+    plan.add_argument("--storage-mib", type=int, default=1024)
+    plan.add_argument("--stage-seconds", type=int, default=120)
+    plan.add_argument("--max-retries", type=int, default=0)
+    plan.add_argument("--max-no-progress", type=int, default=4)
+    plan.add_argument("--max-model-calls", type=int, default=4)
+    plan.add_argument("--max-model-input-tokens", type=int, default=32768)
+    plan.add_argument("--max-model-output-tokens", type=int, default=192)
     plan.add_argument("--objective", action="append", choices=sorted(OBJECTIVES))
+    plan.add_argument(
+        "--bringup-through",
+        choices=BRINGUP_STAGES,
+        help="target a verified native checkpoint and report timing and PPA as observations",
+    )
     plan.add_argument("--model", default="")
     plan.add_argument("--endpoint", default="")
     for action in ("status", "approve", "run", "resume", "cancel", "report", "compare", "frontier"):
@@ -54,7 +66,21 @@ def main(args: argparse.Namespace) -> int:
             raise ValueError("Specify a local model and loopback endpoint together")
         if args.model:
             Route("local", args.model, args.endpoint)
-        budget = Budget(args.max_candidates, args.seconds, args.candidate_seconds, args.memory_mib)
+        if args.bringup_through is not None and args.objective:
+            raise ValueError("Choose a bring-up checkpoint or optimization objectives")
+        budget = Budget(
+            args.max_candidates,
+            args.seconds,
+            args.candidate_seconds,
+            args.memory_mib,
+            maximum_storage_mib=args.storage_mib,
+            maximum_retries=args.max_retries,
+            maximum_model_calls=args.max_model_calls,
+            maximum_model_input_tokens=args.max_model_input_tokens,
+            maximum_model_output_tokens=args.max_model_output_tokens,
+            maximum_no_progress=args.max_no_progress,
+            stage_seconds=args.stage_seconds,
+        )
         Source.register(root.parent)
         root.mkdir(exist_ok=False)
         plan = new_plan(
@@ -66,7 +92,10 @@ def main(args: argparse.Namespace) -> int:
             budget=budget,
             model=args.model,
             endpoint=args.endpoint,
-            objectives=tuple(args.objective or ("setup_worst_slack_ns", "standard_cell_area_um2")),
+            bringup_through=args.bringup_through,
+            objectives=()
+            if args.bringup_through is not None
+            else tuple(args.objective or ("setup_worst_slack_ns", "standard_cell_area_um2")),
         )
         preview = {
             "state": "VALIDATED",
@@ -103,7 +132,7 @@ def main(args: argparse.Namespace) -> int:
             if (campaign.root / "visualizations" / MANIFEST).is_file():
                 print(f"Images visualizations/{MANIFEST}")
         render = getattr(args, "render", False)
-        if render is None:
+        if render is None and not result["plan"].get("bringup_through"):
             render = all(importlib.util.find_spec(name) for name in ("matplotlib", "PIL"))
         if render and result["candidates"]:
             from .visual_artifacts import render_campaign
@@ -120,14 +149,22 @@ def main(args: argparse.Namespace) -> int:
         print(json.dumps(result, indent=2, allow_nan=False))
     else:
         print(f"Campaign {result['optimization_id']} | {result['state']}")
+        target = result["plan"].get("bringup_through")
+        if target:
+            print(f"Bring-up checkpoint target {target}")
         if result["stop_reason"]:
             print(f"Stopped with {result['stop_reason']}")
         for entry in result["candidates"]:
             outcome = entry["outcome"] or {}
+            status = str(outcome.get("physical_feasibility", ""))
+            if target:
+                stages = outcome.get("verified_stages", ())
+                status = f"latest verified checkpoint {stages[-1] if stages else 'unavailable'}"
             print(
                 f"{entry['id']} {entry['proposal']['strategy']} {entry['state']} "
                 f"{entry['proposal']['parameter_changes']} "
-                f"{outcome.get('physical_feasibility', '')}"
+                f"{status}"
             )
-        print(f"Physical feasible frontier {result['feasible_frontiers']['physical']}")
+        if not target:
+            print(f"Physical feasible frontier {result['feasible_frontiers']['physical']}")
     return int(result["state"] == "FAILED")

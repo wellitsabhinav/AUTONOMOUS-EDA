@@ -136,6 +136,8 @@ def verify_run(
     coverage: bool = False,
     decks: bool = False,
     cancelled: Callable[[], bool] = lambda: False,
+    coverage_memory_mib: int = 1200,
+    coverage_timeout_seconds: int | None = None,
 ) -> dict[str, Any]:
     root = root.resolve()
     policy = policy_at(root, profile)
@@ -178,7 +180,15 @@ def verify_run(
                 work.mkdir(parents=True)
                 if gate == "timing_coverage":
                     assert evidence is not None
-                    record = timing.run_coverage(snapshot, work, evidence, policy, cancelled)
+                    record = timing.run_coverage(
+                        snapshot,
+                        work,
+                        evidence,
+                        policy,
+                        cancelled,
+                        memory_mib=coverage_memory_mib,
+                        timeout_seconds=coverage_timeout_seconds,
+                    )
                 else:
                     record = rtl.run_gate(root, work, gate, policy, cancelled)
                 receipt = work / "receipt.json"

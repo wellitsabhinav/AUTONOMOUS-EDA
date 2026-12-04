@@ -93,6 +93,8 @@ def test_checkpoint_reuse_requires_matching_hashes(
                 "INSERT INTO attempts(stage,state,artifacts,log) VALUES (?,?,?,?)",
                 ("synth", "passed", json.dumps(artifact_hashes(root, first)), "original.log"),
             )
+        assert run_stages(root, db, manifest, "docker", 1024, through_stage="synth")
+        assert [row["stage"] for row in report(root)["attempts"]] == ["synth"]
         assert not run_stages(root, db, manifest, "docker", 1024)
         assert [row["stage"] for row in report(root)["attempts"]] == ["synth", "floorplan"]
         (root / first.outputs[0]).write_text("damaged", encoding="utf-8")

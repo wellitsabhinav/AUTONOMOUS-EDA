@@ -60,6 +60,10 @@ def db_version(db: sqlite3.Connection) -> int:
     return version
 
 
+class RetryLimit(DispatchStopped):
+    """The recorded attempts consumed the stage retry allowance."""
+
+
 def initialize(
     root: Path,
     manifest_path: Path,
@@ -184,6 +188,7 @@ def continue_run(
     max_retries: int | None = None,
     stage_timeouts: dict[str, int] | None = None,
     must_reuse: frozenset[str] = frozenset(),
+    through_stage: str | None = None,
 ) -> bool:
     root = root.resolve()
     if not (root / "run.sqlite3").is_file():
@@ -230,6 +235,7 @@ def continue_run(
             stage_timeouts=stage_timeouts,
             must_reuse=must_reuse,
             attempt_limits=limits,
+            through_stage=through_stage,
         )
 
 
@@ -285,8 +291,15 @@ def run_stages(
     stage_timeouts: dict[str, int] | None = None,
     must_reuse: frozenset[str] = frozenset(),
     attempt_limits: dict[str, int] | None = None,
+    through_stage: str | None = None,
 ) -> bool:
     version = db_version(db)
+    stages = stage_plan(manifest, legacy=version == 0)
+    if through_stage is not None:
+        names = tuple(stage.name for stage in stages)
+        if through_stage not in names:
+            raise ValueError(f"Unsupported stop stage: {through_stage}")
+        stages = stages[: names.index(through_stage) + 1]
     restore_archived_global_route_report(root, db, manifest)
     run_id = db.execute("SELECT run_id FROM run").fetchone()[0] if version == 2 else None
     from .resource_plan import checked_resource_receipt
@@ -330,7 +343,7 @@ def run_stages(
     dirty = False
     passed: set[str] = set()
     reused: list[str] = []
-    for stage in stage_plan(manifest, legacy=version == 0):
+    for stage in stages:
         if not set(stage.after).issubset(passed):
             raise ValueError(f"unmet dependency for {stage.name}")
         previous = db.execute(
@@ -352,7 +365,7 @@ def run_stages(
             "SELECT COUNT(*) FROM attempts WHERE stage=?", (stage.name,)
         ).fetchone()[0]
         if max_retries is not None and attempts > max_retries:
-            raise DispatchStopped(f"{stage.name} retry budget exhausted after {attempts} attempts")
+            raise RetryLimit(f"{stage.name} retry budget exhausted after {attempts} attempts")
         if attempt_limits is not None and attempts >= attempt_limits.get(stage.name, 0):
             raise DispatchStopped(f"{stage.name} exhausted the saved trial attempt budget")
         if guard is not None:
