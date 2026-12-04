@@ -1,0 +1,318 @@
+{
+  "as_built_ibex": {
+    "grt": {
+      "checkpoint": {
+        "path": "experiments/m13-ibex-bringup-01/campaign/candidates/671d51c0f7a487fa5f082bea/results/sky130hd/ibex/base/5_1_grt.odb",
+        "sha256": "2d4d65594857fe9a7ab6554ff6361a8a189b73801660916636ea7ddf60f4b8b3"
+      },
+      "hard_macro_count": 0,
+      "readback": {
+        "path": "experiments/m13-ibex-memory-01/grt-readback-v2.log",
+        "sha256": "1e822860873ea4cbb17f9ba25b055f1c2925e6c58c5d8786ae57dd064066f9ca"
+      },
+      "storage_cell_area_um2": 24823.808,
+      "storage_flops": 992,
+      "storage_master": "sky130_fd_sc_hd__dfrtp_1"
+    },
+    "synth": {
+      "checkpoint": {
+        "path": "experiments/m13-ibex-bringup-01/campaign/candidates/671d51c0f7a487fa5f082bea/results/sky130hd/ibex/base/1_synth.odb",
+        "sha256": "493df449e6915ae12ef15efb802b7a2ad4146f0b487d1b0381b32e7ea219628c"
+      },
+      "hard_macro_count": 0,
+      "readback": {
+        "path": "experiments/m13-ibex-memory-01/synth-readback-v2.log",
+        "sha256": "fba2e16508746adb5f542d0172af7e68886cd42e88ffafc60205c8f182032be3"
+      },
+      "storage_cell_area_um2": 24823.808,
+      "storage_flops": 992,
+      "storage_master": "sky130_fd_sc_hd__dfrtp_1"
+    }
+  },
+  "core_global_route_timing": {
+    "path": "experiments/m13-ibex-bringup-01/campaign/candidates/671d51c0f7a487fa5f082bea/reports/sky130hd/ibex/base/5_global_route.rpt",
+    "sha256": "18d5dd1377f0106e63bfe2a965c23f1893a8ffe81f7b5676b72b8246e0cc0f80"
+  },
+  "ibex_run_id": "cd0f7e377a1f42bd9fb4cdd6493f9f64",
+  "native_rtl": {
+    "path": "experiments/m13-ibex-memory-01/ibex_register_file_ff.sv",
+    "sha256": "0b3fcfeb3f92560e9995ece3aacb7ca6cb9cb01368720881b5c4b9efef648138"
+  },
+  "prototype": {
+    "async_reset_active_low": true,
+    "asynchronous_read": true,
+    "behavioral_simulation": {
+      "path": "experiments/m13-ibex-memory-01/generated/behavioral-period8.log",
+      "sha256": "ada746f62074031744db94ad73585c6aad4fe3239fa0983056116076bf4b24ac"
+    },
+    "cell_area_um2": 55616.945,
+    "depth_words": 32,
+    "detailed_route_attempt": {
+      "exit_code": 124,
+      "log": {
+        "path": "experiments/m13-ibex-memory-01/generated/openroad.log",
+        "sha256": "3ca5ae1aa127c3940d0ff9227811b4d018e63ea567d3e317c27f4f2db4abdec4"
+      },
+      "seconds_limit": 540,
+      "status": "WALL_TIMEOUT"
+    },
+    "gate_simulation": {
+      "path": "experiments/m13-ibex-memory-01/generated-placement/gates.log",
+      "sha256": "0dd34df17ff3f7a8ced7865917279b5f09e52b2b261ee6370650220c2cf43d95"
+    },
+    "gate_stimulus_duration_ns": 2113,
+    "input_slew_ns": 0.1,
+    "master": "ibex_rf_32x32_2r1w",
+    "outline_area_um2": 64370.4864,
+    "outline_um": [
+      717.14,
+      89.76
+    ],
+    "output_load_pf": 0.02,
+    "paired_reads_per_simulation": 576,
+    "placed_checkpoint": {
+      "path": "experiments/m13-ibex-memory-01/generated-placement/macro.odb",
+      "sha256": "c20e446f05e68670caa5ca6ceceb7ff069607cbf2910218e6026acf59f570796"
+    },
+    "placed_netlist": {
+      "path": "experiments/m13-ibex-memory-01/generated-placement/timing-netlist.v",
+      "sha256": "0dc5d5baf05d87f44d7d93c22a190bd19f0bcbe502cfb24ca453cf0be235c690"
+    },
+    "ports": "2R+1W",
+    "power": {
+      "modeled_power_w": {
+        "internal": 0.006680055,
+        "leakage": 2.590377e-08,
+        "switching": 0.0009485519,
+        "total": 0.007628633
+      },
+      "report": {
+        "path": "experiments/m13-ibex-memory-01/generated-placement/trace-power.log",
+        "sha256": "383a2832e240a59fd44cc7c12a68e00f037a87e3f39df110455638085f7fdcf5"
+      },
+      "trace": {
+        "path": "experiments/m13-ibex-memory-01/generated-placement/paired-gates.vcd",
+        "sha256": "6894d6897acb3ce5e7385e1c736e0593f083e8c9efab91e09506fae610493ee6"
+      },
+      "unannotated_pins": 1,
+      "vcd_annotated_pins": 20680
+    },
+    "probe_clock_ns": 8.0,
+    "probe_corner": "tt_025C_1v80",
+    "probe_liberty": {
+      "path": "experiments/m13-ibex-memory-01/generated-placement/timing-probe.lib",
+      "sha256": "4accde4f981f8f0ce2e609e3c41ab25ae37320de8d9af506b156123652b2af04"
+    },
+    "probe_liberty_readback": {
+      "path": "experiments/m13-ibex-memory-01/generated-placement/liberty-readback.log",
+      "sha256": "d2d1a764e79bb05bafb2e9a918efa15c3e24d316a8c24937ffba0ea2513b3cda"
+    },
+    "probe_paths": {
+      "READ_PORT 0": {
+        "arrival_ns": 2.416327,
+        "endpoint": "Q0[0]",
+        "slack_ns": 5.583673,
+        "startpoint": "addr_r0[4]"
+      },
+      "READ_PORT 1": {
+        "arrival_ns": 2.416584,
+        "endpoint": "Q1[0]",
+        "slack_ns": 5.583416,
+        "startpoint": "addr_r1[4]"
+      },
+      "WRITE_CHECK max": {
+        "arrival_ns": 3.980559,
+        "endpoint": "storage_16_0_0.bit0.bit",
+        "slack_ns": 3.826416,
+        "startpoint": "addr_w[3]"
+      },
+      "WRITE_CHECK min": {
+        "arrival_ns": 0.790571,
+        "endpoint": "storage_31_0_0.bit0.bit",
+        "slack_ns": 0.891041,
+        "startpoint": "D[0]"
+      }
+    },
+    "probe_sdc": {
+      "path": "experiments/m13-ibex-memory-01/generated-placement/timing-probe.sdc",
+      "sha256": "672b0ac179fc3239645d270cba99905cb21ef0172edb8c7024c523aa83633470"
+    },
+    "stage": "placed",
+    "storage_flops": 992,
+    "timing_report": {
+      "path": "experiments/m13-ibex-memory-01/generated-placement/timing.log",
+      "sha256": "2f8536650c0681bb8156e793f1d44accd0079be011ec4e4893d878b910d99774"
+    },
+    "unverified": [
+      "final routing",
+      "extracted STA",
+      "GDS",
+      "DRC",
+      "LVS",
+      "Ibex integration"
+    ],
+    "width_bits": 32,
+    "writable_words": 31,
+    "zero_word": 0
+  },
+  "schema_version": 1,
+  "shipped_hard_macros": {
+    "openram": {
+      "checks": {
+        "clock_port": true,
+        "lef_gds_extent": false,
+        "signal_names_and_directions": true,
+        "supply_pins": true
+      },
+      "depth_words": 64,
+      "gds_bbox_um": [
+        445.73,
+        237.91500000000002
+      ],
+      "lef_area_um2": 105706.6546,
+      "lef_size_um": [
+        445.24,
+        237.415
+      ],
+      "liberty_observations_tt_025C_1v80": {
+        "clock_edge": "falling",
+        "nominal_leakage_mw": 0.003998,
+        "read_delay_range_ns": [
+          0.317,
+          0.462
+        ]
+      },
+      "master": "sky130_sram_1rw1r_44x64_8",
+      "metal_supply_connectivity": {
+        "ground_label_nets": 441,
+        "joined_label_nets": 2,
+        "macro": "sky130_sram_1rw1r_44x64_8",
+        "metal_gds_layers": [
+          68,
+          69,
+          70,
+          71
+        ],
+        "power_label_nets": 397
+      },
+      "ports": "1RW+1R",
+      "readback": {
+        "path": "experiments/m13-ibex-memory-01/openram-readback/macro.json",
+        "sha256": "f8c5dc5c9246b12c9901f552d97926bdd5cde790cd558829b3df7a8d6398ff71"
+      },
+      "supply_report": {
+        "path": "experiments/m13-ibex-memory-01/openram-supplies.log",
+        "sha256": "90f82e6bf9b6d8e210d3880b997603c35abadaa2d44a702d9c4d3c56a6ddc865"
+      },
+      "views": {
+        "gds": {
+          "path": "experiments/m13-ibex-memory-01/openram/macro.gds",
+          "sha256": "9aa7b4a55bdcff1299149baf725edab0a86b55da34246d12ef50408aae1ead54"
+        },
+        "lef": {
+          "path": "experiments/m13-ibex-memory-01/openram/macro.lef",
+          "sha256": "784dd7256e8ed67bff4266b223e7f9d364f31c8c9d84e29cd6418faf9ba87a4e"
+        },
+        "liberty": {
+          "path": "experiments/m13-ibex-memory-01/openram/macro.lib",
+          "sha256": "e92808d1dd8d3cc4d827e36e64fc07c7c080a93e7d62853c4f28e6a5ad3cd26f"
+        },
+        "verilog": {
+          "path": "experiments/m13-ibex-memory-01/openram/macro.v",
+          "sha256": "4e7a3700d9c9a46b4a3414b3a3d92dc5a7406e184bd0724b477e240dba308d91"
+        }
+      },
+      "width_bits": 44
+    },
+    "ram32": {
+      "checks": {
+        "clock_port": true,
+        "lef_gds_extent": true,
+        "signal_names_and_directions": true,
+        "supply_pins": true
+      },
+      "depth_words": 32,
+      "gds_bbox_um": [
+        1173.46,
+        185.44
+      ],
+      "lef_area_um2": 217606.4224,
+      "lef_size_um": [
+        1173.46,
+        185.44
+      ],
+      "liberty_observations_tt_025C_1v80": {
+        "clock_edge": "rising",
+        "read_delay_ns": 10.9
+      },
+      "master": "RAM32_1RW1R",
+      "metal_supply_connectivity": {
+        "ground_label_nets": 1,
+        "joined_label_nets": 0,
+        "macro": "RAM32_1RW1R",
+        "metal_gds_layers": [
+          68,
+          69,
+          70,
+          71
+        ],
+        "power_label_nets": 1
+      },
+      "ports": "1RW+1R",
+      "readback": {
+        "path": "experiments/m13-ibex-memory-01/ram32-readback/macro.json",
+        "sha256": "b4e359ce432a72b1e2d9c32a49aa2256aec72cdc11d6e57f2c4e050dbd8de740"
+      },
+      "supply_report": {
+        "path": "experiments/m13-ibex-memory-01/ram32-supplies.log",
+        "sha256": "08b253fcea8d4f9bd33718d0b14de7f01256f0d6f084d5252bf24171f864b05b"
+      },
+      "views": {
+        "gds": {
+          "path": "experiments/m13-ibex-memory-01/ram32/macro.gds",
+          "sha256": "0557e0c895fd8e7eb3f0e924cb12626410e66f94021a161bfbe71c3ffc0f8034"
+        },
+        "lef": {
+          "path": "experiments/m13-ibex-memory-01/ram32/macro.lef",
+          "sha256": "904e282e14f3b00fbef06e40649d74bbc744cdc4fa0228f51b0ebd41b68e7c0c"
+        },
+        "liberty": {
+          "path": "experiments/m13-ibex-memory-01/ram32/macro.lib",
+          "sha256": "8c9e17a0829aaa9c3d5fa065ff70af1ec396a2429a9264a954bc3f803ff48915"
+        },
+        "verilog": {
+          "path": "experiments/m13-ibex-memory-01/ram32/macro.v",
+          "sha256": "7671cc7860ebbd3e66903c664f35816fc07aed108271bc3fd6bcb7da0ab8cc05"
+        }
+      },
+      "width_bits": 64
+    }
+  },
+  "soft_reference": {
+    "cell_area_um2": 51574.464,
+    "mapped_cells": 3626,
+    "read_paths_cell_delays": {
+      "a": {
+        "arrival_ns": 4.455668,
+        "endpoint": "rdata_a_o[28]",
+        "slack_ns": 3.544332,
+        "startpoint": "raddr_a_i[0]"
+      },
+      "b": {
+        "arrival_ns": 4.518764,
+        "endpoint": "rdata_b_o[8]",
+        "slack_ns": 3.481236,
+        "startpoint": "raddr_b_i[0]"
+      }
+    },
+    "synthesis": {
+      "path": "experiments/m13-ibex-memory-01/rf-stat.json",
+      "sha256": "6bcc0b31e7c2c4a61a1b2ab2f6136edfc4188a174c98a267acabdb1ee6eb04c4"
+    },
+    "timing": {
+      "path": "experiments/m13-ibex-memory-01/rf-timing.log",
+      "sha256": "493962acb19b2f961dcc60a09f5637d914c17a0fb2c7b93a69ee4108c650e2f7"
+    }
+  },
+  "tool_image": "openroad/orfs@sha256:8eff077230b86729f6248b34eeab370e486fa4052d34c60d9067e3e4aa720987"
+}

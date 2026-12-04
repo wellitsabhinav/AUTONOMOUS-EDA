@@ -1,5 +1,30 @@
 # Project state
 
+- The [Ibex register-file routing follow-up](IBEX_MACRO_ROUTING.md) globally
+  routed 4,699 nets with zero overflow in the independent signal probe. The
+  uncapped independent retry completed its initial detail pass and entered
+  repair with 11,115 intermediate markers, including 8,050 `met1` shorts.
+  The full generator also launched an uncapped detailed-route run.
+  AUCOHL DFFRF shares the port organization and needs reset-capable storage
+  for the pinned Ibex interface. [Route receipt](evidence/ibex-macro-routing.json)
+
+- The [Ibex memory characterization](OPTIMIZATION_EVALUATION.md#ibex-memory-characterization)
+  found 992 register-file storage flops and zero hard macros in the retained
+  synthesis and global-route checkpoints. A separate 32×32 prototype with two
+  asynchronous reads and one write matched the RTL in 576 paired-read checks on
+  both its behavioral model and placed gate netlist. At Sky130HD typical, its
+  worst estimated address-to-data delay was 2.417 ns and trace-modeled power was
+  7.629 mW. The prototype's detailed route timed out. Extracted timing, GDS, DRC,
+  LVS and Ibex integration await qualification. [Native receipt](evidence/ibex-memory-characterization.json)
+
+- The [Milestone 13 bring-up trial #47](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/47)
+  ran Sky130HD Ibex with a live Qwen selection at 42% core utilization.
+  Ibex mapped 14,043 standard cells and verified five native checkpoints
+  through global route at the original 8 ns clock. The campaign took 776.39 s.
+  Global-route setup was an estimated −0.512707 ns. Detailed routing, extraction,
+  final timing, DRC, LVS and GDS reopening await qualification. The timing and PPA
+  comparison follows bring-up. [Measured evaluation](OPTIMIZATION_EVALUATION.md#milestone-13-guided-ibex-bring-up)
+
 - The [README handbook workstream #44](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/44)
   reproduced the seven-stage Sky130HD GCD flow on the Milestone 12 baseline.
   Extracted setup failed at −1.20488 ns. Independent coverage, hold, router,

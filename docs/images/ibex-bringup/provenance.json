@@ -1,0 +1,65 @@
+{
+  "characterization": {
+    "path": "docs/evidence/ibex-memory-characterization.json",
+    "sha256": "9df80665ffea5f6faf5df6d1816c90d8aa89b07937634b6c75c2fe8af9e8eebb"
+  },
+  "images": {
+    "ibex": {
+      "cell_counts": {
+        "logic": 16656,
+        "physical": 4123,
+        "storage": 992
+      },
+      "design": "ibex_core",
+      "filename": "ibex-core-placement.png",
+      "geometry": {
+        "path": "experiments/m13-ibex-memory-dr-01/ibex-placement.tsv",
+        "sha256": "6edb3efc890f56fe74d6ee905db38dc2c81eccc8a57628702cd20970e7860f53"
+      },
+      "image_sha256": "d9de170a076e907c4fc8dc3fc503cbdd6cef29a79ee025c58b14a8852b74ad5d",
+      "source_checkpoint": {
+        "path": "experiments/m13-ibex-bringup-01/campaign/candidates/671d51c0f7a487fa5f082bea/results/sky130hd/ibex/base/5_1_grt.odb",
+        "sha256": "2d4d65594857fe9a7ab6554ff6361a8a189b73801660916636ea7ddf60f4b8b3"
+      }
+    },
+    "register_file": {
+      "cell_counts": {
+        "logic": 3660,
+        "physical": 1188,
+        "storage": 992
+      },
+      "design": "ibex_rf_32x32_2r1w",
+      "filename": "register-file-placement.png",
+      "geometry": {
+        "path": "experiments/m13-ibex-memory-dr-01/rf-placement.tsv",
+        "sha256": "4456e2413a44ac47b8e8ad01f794d142c34eb4e0a69c959495ebe0bb76601129"
+      },
+      "image_sha256": "ea09cbe29e6479c79aedae9683311e402102e9e74f0983bfc13157b8c1e6f75e",
+      "source_checkpoint": {
+        "path": "experiments/m13-ibex-memory-01/generated-placement/macro.odb",
+        "sha256": "c20e446f05e68670caa5ca6ceceb7ff069607cbf2910218e6026acf59f570796"
+      }
+    },
+    "stage_cost": {
+      "fields": [
+        "seconds",
+        "memory_kernel_peak_bytes"
+      ],
+      "filename": "ibex-stage-cost.png",
+      "image_sha256": "40b32a1b6e3c0af383e1a05d314e323dab371b981f2a8ee6f2a142731fada049",
+      "receipt": {
+        "path": "docs/evidence/ibex-bringup.json",
+        "sha256": "882f4d66257a676e57d814737b04fd4bfa8d3fad5b8501d86a439fcd7dcbfcc8"
+      },
+      "stage_names": [
+        "synth",
+        "floorplan",
+        "place",
+        "cts",
+        "grt"
+      ]
+    }
+  },
+  "renderer": "OpenDB geometry and Matplotlib 3.10.8",
+  "schema_version": 1
+}

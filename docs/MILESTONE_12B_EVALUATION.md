@@ -231,7 +231,7 @@ autonomous-eda verify "$retry" --profile physical --coverage --decks
 autonomous-eda readiness qualification "$retry"
 ```
 
-## Milestone 13
+## Remaining AES qualification
 
 Close the AES block's peer timing budgets against generated Earl Grey integration
 and matching timing views. Qualify bundled-data and reset crossings, and partition

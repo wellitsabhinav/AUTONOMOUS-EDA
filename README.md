@@ -12,7 +12,8 @@ Sky130HD GCD and Ibex reached final layout at their original clocks and missed s
 | Core implementation, recovery and GDSII export | Experimentally validated | Seven controller stages and independent GDSII reopening for GCD and Ibex |
 | Independent coverage, design rule checking (DRC), layout versus schematic (LVS) and STA | Experimentally validated | GCD passed coverage, DRC, LVS and hold, and failed final setup at 1.1 ns |
 | Reports, telemetry, Studio and read-only Model Context Protocol (MCP) | Experimentally validated | Recorded CLI, browser and SDK stdio |
-| Budgeted search and AI interpretation | Implemented | Operator-reviewed GCD search and model explanations from verified evidence |
+| Budgeted search and AI interpretation | Experimentally validated | Operator-reviewed GCD search and one live-model Ibex campaign through global routing |
+| Ibex register-file implementation | Prototype characterized | Functional comparison and placed Sky130HD timing and power evidence for a standalone 32×32 block |
 | OpenTitan AES and macro readiness | Partially qualified | Mapped AES, verified partial physical checkpoints and scoped regressions. DFFRAM Liberty qualification remains open. |
 | Full-chip acceptance | Blocked | IO placement and selected signal routes demonstrated. Chip power, deck, timing and electrical gates remain unresolved. |
 | General sequential proof, multi-corner signoff and whole-chip OpenTitan implementation | Unsupported | Additional integration and qualified collateral are required. |
@@ -59,12 +60,14 @@ flowchart LR
 - [Physical Design Studio](#physical-design-studio)
 - [Agent and MCP guide](#agent-and-mcp-guide)
 - [Optimization](#optimization)
+- [Ibex bring-up and memory macro](#ibex-bring-up-and-memory-macro)
 - [CLI reference](#cli-reference)
 - [Troubleshooting](#troubleshooting)
 - [Resource planning and recovery](#resource-planning-and-recovery)
 - [Evidence store and native reports](#evidence-store-and-native-reports)
 - [Results and benchmarks](#results-and-benchmarks)
 - [Architecture and development](#architecture-and-development)
+- [License](#license)
 
 ## Installation and quickstart
 
@@ -869,6 +872,86 @@ The measured campaign used a paired strategy and included a live-model choice at
 
 For a larger first-pass trial, use `--bringup-through grt` to run Ibex through a verified global-route checkpoint. The campaign records timing and PPA observations as native reports become available. [Ibex bring-up workflow](docs/OPTIMIZATION.md#ibex-bring-up)
 
+## Ibex bring-up and memory macro
+
+Use this workflow to see how the agent handles a larger core before timing closure. The controller binds the approved stage target and resource budget to the plan digest. A local model can select a legal utilization. The controller executes the selection and rehashes the native outputs.
+
+~~~mermaid
+flowchart TD
+    Source["Pinned RTL, SDC, platform and baseline"] --> Plan["Choose a checkpoint and resource budget"]
+    Plan --> Approve{"Review the plan digest"}
+    Approve -->|Approved| Select["Model or ordered grid selects a legal candidate"]
+    Approve -->|Declined| Inspect["Inspect the plan"]
+    Select --> Implement["Run isolated native stages"]
+    Implement --> Verify{"Checkpoint verified?"}
+    Verify -->|Yes| Review["Review measured timing, area and resource use"]
+    Verify -->|No| Diagnose["Read native logs and preserved attempts"]
+    Diagnose --> Plan
+    Review --> Qualify["Close timing and qualify final physical gates"]
+    Source --> Memory["Characterize the register-file interface"]
+    Memory --> Standalone["Place and route a standalone macro"]
+    Standalone --> Match["Compare behavior, physical views and extracted timing"]
+    Match --> Qualify
+~~~
+
+### Run a checkpoint campaign
+
+Prepare a hash-verified Ibex reference and configure the loopback model endpoint before using the guided strategy. The measured campaign used the retained 8 ns Sky130HD reference and a two-core container. Review the generated JSON before approving the exact digest.
+
+~~~sh
+mkdir -p experiments
+autonomous-eda optimize plan experiments/ibex-bringup \
+  --baseline .local/diagnosis-reference/ibex --bringup-through grt \
+  --strategy guided --utilization 42 46 38 --max-candidates 1 \
+  --seconds 1000 --candidate-seconds 900 --stage-seconds 600 \
+  --memory-mib 2560 --storage-mib 768 --max-model-calls 1 \
+  --model qwen2.5-0.5b-instruct --endpoint http://127.0.0.1:18117/v1/chat/completions --json
+autonomous-eda optimize approve experiments/ibex-bringup --digest PLAN_DIGEST
+autonomous-eda optimize run experiments/ibex-bringup --no-render
+autonomous-eda optimize report experiments/ibex-bringup --json
+~~~
+
+Use `--strategy grid` and omit the model options for an offline deterministic trial. Read `verified_stages`, the selected action and the terminal reason. `VERIFIED_CHECKPOINT` means the requested physical stage and its prerequisites rehashed. Extracted timing and independent physical gates determine acceptance. [Reference preparation](docs/TIMING_DIAGNOSIS.md#reproduce-the-reference-runs) · [Approval and resume](docs/OPTIMIZATION.md)
+
+<img src="docs/images/ibex-bringup/ibex-core-placement.png" alt="Native OpenDB cell placement for the Ibex global-route checkpoint with register-file storage flops highlighted in amber" width="620">
+
+*Ibex cells from the verified global-route OpenDB checkpoint. The highlighted group contains the 992 mapped register-file flops. The core contains zero hard macros.* [Figure provenance](docs/images/ibex-bringup/provenance.json) · [Memory characterization](docs/OPTIMIZATION_EVALUATION.md#ibex-memory-characterization)
+
+<img src="docs/images/ibex-bringup/ibex-stage-cost.png" alt="Measured wall time and peak cgroup memory for all five completed Ibex stages" width="900">
+
+*One guided Ibex campaign at 8 ns. Global route took 252.2 s, the longest native stage. Clock-tree synthesis reached the highest cgroup memory peak at 538.0 MiB.* [Figure provenance](docs/images/ibex-bringup/provenance.json) · [Native campaign receipt](docs/evidence/ibex-bringup.json)
+
+Qwen selected 42% utilization and the campaign verified all five requested stages in 776.39 s. The core grew from 14,043 mapped standard cells at synthesis to 21,771 reported standard cells at global routing. The −0.512707 ns setup slack is a global-route estimate at the original clock. The historical final Ibex run used a different physical configuration and its extracted timing measures a different stage. [Measured interpretation](docs/OPTIMIZATION_EVALUATION.md#milestone-13-guided-ibex-bring-up)
+
+### Characterize and route the memory block
+
+The standalone Sky130HD prototype has 32 words of 32 bits, two independent asynchronous reads, one rising-edge write, an active-low asynchronous reset and hardwired `x0`. The original RTL and both prototype simulations agreed in 576 paired-read checks per simulation. The placed probe reported a 0.06437 mm² footprint, a 2.417 ns worst estimated read delay and 7.63 mW of modeled power under the retained switching trace. The probe used TT at 1.8 V and 25 °C with 0.1 ns input slew and 20 fF output loads. [Methods, timing and activity](docs/OPTIMIZATION_EVALUATION.md#ibex-memory-characterization)
+
+<img src="docs/images/ibex-bringup/register-file-placement.png" alt="Native cell placement of the standalone 32 by 32 register-file prototype with the storage rows highlighted" width="900">
+
+*The standalone register-file placement contains 992 storage flops in regular rows. The figure comes from the placed OpenDB checkpoint used for the timing and power estimates.* [Figure provenance](docs/images/ibex-bringup/provenance.json)
+
+Run the standalone candidate from the repository root in an attached Linux or WSL terminal. It uses the cached image with two CPUs and a 2,560 MiB memory limit. The native generator has no wall-clock timeout in this recipe. Keep its console output and use a new output directory for each attempt.
+
+~~~bash
+set -euo pipefail
+root="$(pwd -P)"
+attempt=ibex-rf-route-01
+mkdir -p "$root/experiments"
+run="$root/experiments/$attempt"
+mkdir "$run"
+image=openroad/orfs@sha256:8eff077230b86729f6248b34eeab370e486fa4052d34c60d9067e3e4aa720987
+tool=/OpenROAD-flow-scripts/tools/install/OpenROAD/bin/openroad
+docker run --name "aeda-$attempt" --pull=never --network=none \
+  --cpus=2 --memory=2560m --memory-swap=2560m --pids-limit=128 \
+  --mount "type=bind,source=$run,target=/work" \
+  --mount "type=bind,source=$root/examples/ibex-register-file/generate-rf.tcl,target=/recipe/generate-rf.tcl,readonly" \
+  --entrypoint "$tool" "$image" -no_init -exit /recipe/generate-rf.tcl \
+  2>&1 | tee "$run/openroad.log"
+~~~
+
+An independent trial globally routed the placed prototype's 4,699 nets with zero overflow. Review the terminal detailed-router output and saved views before using a macro in Ibex. The placed prototype has preliminary Liberty recorded in its characterization receipt. Extracted timing, physical and supply checks, and integrated Ibex behavior depend on the final routed views. The closest external Sky130HD generator is AUCOHL DFFRF, which matches the port organization and requires reset-capable storage for this Ibex configuration. [Open-source comparison](docs/OPTIMIZATION_EVALUATION.md#open-source-register-file-options) · [Router follow-up](docs/IBEX_MACRO_ROUTING.md)
+
 ## CLI reference
 
 Run `autonomous-eda --help` for families, then `autonomous-eda FAMILY --help` or `autonomous-eda FAMILY ACTION --help` for positional arguments, choices and defaults. `python -m autonomous_eda` invokes the same parser. Use paths relative to the shell unless the configuration contract defines another root. In the tables, `RUN` is a controller experiment, `OUT` is a destination, and uppercase tokens identify user-supplied values. On narrow screens, scroll wide tables horizontally and open figures for full-size labels.
@@ -1145,3 +1228,9 @@ python -m pytest -q tests/test_documentation.py tests/test_visual_artifacts.py
 ~~~
 
 The hosted workflow covers Python 3.11 and 3.12 on Linux and Python 3.12 on Windows, with a bootstrap documentation job. The base suite uses compact fixtures and optional native probes. Run the specific pinned tools for any physical claim, keep the native receipts and document what was exercised. For visual changes, check GitHub Markdown headings, links, tables, Mermaid and mobile layout. [Contribution workflow](CONTRIBUTING.md) · [Design system](docs/DESIGN_SYSTEM.md) · [Project state](docs/PROJECT_STATE.md) · [Roadmap](docs/ROADMAP.md) · [Handbook engineering receipt](docs/README_OVERHAUL_EVALUATION.md)
+
+## License
+
+Original project code and documentation are available under Apache-2.0. The
+toolchain, hardware collateral, model weights and Python dependencies carry
+their respective upstream terms. [Project license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

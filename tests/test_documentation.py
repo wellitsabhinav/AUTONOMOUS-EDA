@@ -294,6 +294,27 @@ def test_readme_figure_captions_bind_published_hashes() -> None:
     )
     assert set(record["selected_keys"]) <= json.loads(source.read_bytes()).keys()
 
+    ibex = ROOT / "docs/images/ibex-bringup"
+    assert {
+        ibex / "ibex-core-placement.png",
+        ibex / "register-file-placement.png",
+        ibex / "ibex-stage-cost.png",
+    } <= seen
+    figures = json.loads((ibex / "provenance.json").read_bytes())
+    characterization = ROOT / figures["characterization"]["path"]
+    assert sha256(characterization) == figures["characterization"]["sha256"]
+    memory = json.loads(characterization.read_bytes())
+    assert (
+        figures["images"]["ibex"]["source_checkpoint"]
+        == memory["as_built_ibex"]["grt"]["checkpoint"]
+    )
+    assert (
+        figures["images"]["register_file"]["source_checkpoint"]
+        == memory["prototype"]["placed_checkpoint"]
+    )
+    cost_source = figures["images"]["stage_cost"]["receipt"]
+    assert sha256(ROOT / cost_source["path"]) == cost_source["sha256"]
+
 
 def test_gcd_walkthrough_publication_matches_recorded_evidence() -> None:
     root = ROOT / "docs/evidence/gcd-walkthrough"

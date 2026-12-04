@@ -1,0 +1,212 @@
+{
+  "authorization_scope": "local-ibex",
+  "baseline_evidence_sha256": "91409145d0219c0d17dca2b32db74a97220c3bae3b532e082d106f770f4189a4",
+  "baseline_run_id": "820d1810648fa05464cd2f796ae14fc1ff5571f4702825ad93750c75d473800d",
+  "budget_consumption": {
+    "candidate_wall_seconds": 757.6273210048676,
+    "candidates": 1,
+    "elapsed_wall_seconds": 776.3930706977844,
+    "model_calls_reserved": 1,
+    "model_input_tokens_reserved": 2548,
+    "model_output_tokens_reserved": 48
+  },
+  "budgets": {
+    "candidate_seconds": 900,
+    "maximum_candidates": 1,
+    "maximum_concurrency": 1,
+    "maximum_memory": 2560,
+    "maximum_model_calls": 1,
+    "maximum_model_input_tokens": 32768,
+    "maximum_model_output_tokens": 48,
+    "maximum_no_progress": 4,
+    "maximum_retries": 0,
+    "maximum_runtime": 1000,
+    "maximum_storage_mib": 768,
+    "stage_seconds": 600
+  },
+  "campaign": "e2f9c37457be4e1088160c810c682f06",
+  "candidate": "671d51c0f7a487fa5f082bea",
+  "checkpoint_sha256": {
+    "results/sky130hd/ibex/base/1_synth.odb": "493df449e6915ae12ef15efb802b7a2ad4146f0b487d1b0381b32e7ea219628c",
+    "results/sky130hd/ibex/base/1_synth.sdc": "c2d0ca6ceac789545e23a304265262d22279309d0f83a292ca4e5c63ea854476",
+    "results/sky130hd/ibex/base/2_floorplan.odb": "da20b46992b3ecc97838cb4f28023ec6ca367cc79827897cd52c41e3d3a90761",
+    "results/sky130hd/ibex/base/2_floorplan.sdc": "c2d0ca6ceac789545e23a304265262d22279309d0f83a292ca4e5c63ea854476",
+    "results/sky130hd/ibex/base/3_place.odb": "710fefcf33250d4023d9ccb312360b9d26d7184e4a515f26c5d581569539d8cd",
+    "results/sky130hd/ibex/base/3_place.sdc": "c2d0ca6ceac789545e23a304265262d22279309d0f83a292ca4e5c63ea854476",
+    "results/sky130hd/ibex/base/4_cts.odb": "e4dd46c2825b2290f717dc5c9608294cbf1fcbc0062a898381446a5d63190133",
+    "results/sky130hd/ibex/base/4_cts.sdc": "8c7f7be8cc3dcae7e4ae1148d93af99bba5be2e6302488d3c480cafd60e562f3",
+    "results/sky130hd/ibex/base/5_1_grt.odb": "2d4d65594857fe9a7ab6554ff6361a8a189b73801660916636ea7ddf60f4b8b3",
+    "results/sky130hd/ibex/base/5_1_grt.sdc": "8c7f7be8cc3dcae7e4ae1148d93af99bba5be2e6302488d3c480cafd60e562f3"
+  },
+  "clock_period_ns": 8.0,
+  "cores": 2,
+  "design": "ibex",
+  "design_acceptance": "BLOCKED",
+  "model": {
+    "adapter": "local",
+    "cost_microdollars": 0,
+    "decision": 1,
+    "duration_seconds": 6.813258118999997,
+    "input_tokens": 562,
+    "model": "qwen2.5-0.5b-instruct",
+    "output_tokens": 16,
+    "parameter_changes": {
+      "CORE_UTILIZATION": 42
+    },
+    "request_sha256": "f4b06f72f3f4284ef48fbad86ef66a45548ea2f1207b4ad432bd43ef1eb53723",
+    "state": "VALIDATED"
+  },
+  "native_stages": [
+    {
+      "classification": "COMPLETED",
+      "docker_oom_killed": false,
+      "log": {
+        "path": "attempts/aeda-24b4d00cc0ea4f2d95f9d4518ee320f1/synth.log",
+        "sha256": "5b881f2b423a8d9e1fa9d8c62addce0f05eff338266f0932a8bcaaca1955bfc6"
+      },
+      "memory_kernel_peak_bytes": 365338624,
+      "name": "synth",
+      "resources": {
+        "path": "attempts/aeda-24b4d00cc0ea4f2d95f9d4518ee320f1/synth.resources.json",
+        "sha256": "f84398873c1e2197379253824e51ea6e56186c94779dbae8704ccbdfc2b18a7c"
+      },
+      "seconds": 107.997978145,
+      "state": "passed"
+    },
+    {
+      "classification": "COMPLETED",
+      "docker_oom_killed": false,
+      "log": {
+        "path": "attempts/aeda-0fc386f50f454782b377f88dccef7318/floorplan.log",
+        "sha256": "d0dfcb77f1a62d113ea913209adb1c4f33bea489058b8cf450cbf8ba46a23895"
+      },
+      "memory_kernel_peak_bytes": 168935424,
+      "name": "floorplan",
+      "resources": {
+        "path": "attempts/aeda-0fc386f50f454782b377f88dccef7318/floorplan.resources.json",
+        "sha256": "c8ca501534fa6b5f170da72801aefc3a0858ddc25f2c8f5bfd56ca0d3d42b52c"
+      },
+      "seconds": 101.77863747500001,
+      "state": "passed"
+    },
+    {
+      "classification": "COMPLETED",
+      "docker_oom_killed": false,
+      "log": {
+        "path": "attempts/aeda-98c0053ec3a046b490c6cd80a906f9b0/place.log",
+        "sha256": "e918f82f4a1a9fa872613cd5816f5efbf82fd1798df145e4a38d9ee697f23c76"
+      },
+      "memory_kernel_peak_bytes": 481800192,
+      "name": "place",
+      "resources": {
+        "path": "attempts/aeda-98c0053ec3a046b490c6cd80a906f9b0/place.resources.json",
+        "sha256": "4add7a4e0c2c3bb677584401fe35b787d94174184bdf89f2c6f53a39bee88663"
+      },
+      "seconds": 112.827637729,
+      "state": "passed"
+    },
+    {
+      "classification": "COMPLETED",
+      "docker_oom_killed": false,
+      "log": {
+        "path": "attempts/aeda-fbab960fec3e4db5a47219eee2093784/cts.log",
+        "sha256": "4353e949973859a715a0df7bd37f8d4aca311b5ed88c5f9223a6e19dc3c6ebdd"
+      },
+      "memory_kernel_peak_bytes": 564097024,
+      "name": "cts",
+      "resources": {
+        "path": "attempts/aeda-fbab960fec3e4db5a47219eee2093784/cts.resources.json",
+        "sha256": "bcb2b53508ba089bd2f3978a64474057f21fadf112c505717e8020a52a66b37c"
+      },
+      "seconds": 160.787961209,
+      "state": "passed"
+    },
+    {
+      "classification": "COMPLETED",
+      "docker_oom_killed": false,
+      "log": {
+        "path": "attempts/aeda-a86eb0587fe14544a4bbc4bd3740cc68/grt.log",
+        "sha256": "3d5b5ed13dc1e52c6b10de3ce93bf448fa14f8aae86fd1673050f7062ae7a6fc"
+      },
+      "memory_kernel_peak_bytes": 529178624,
+      "name": "grt",
+      "resources": {
+        "path": "attempts/aeda-a86eb0587fe14544a4bbc4bd3740cc68/grt.resources.json",
+        "sha256": "83dcb32fd93c8112fa950f48093ef9360c26348658ee7fc7ac212ec2caa95bfa"
+      },
+      "seconds": 252.174183738,
+      "state": "passed"
+    }
+  ],
+  "normalized_synthesis_sdc_sha256": "c2d0ca6ceac789545e23a304265262d22279309d0f83a292ca4e5c63ea854476",
+  "observations": {
+    "stage.grt.hold_worst_slack": {
+      "path": "logs/sky130hd/ibex/base/5_1_grt.json",
+      "reference": "globalroute__timing__hold__ws",
+      "sha256": "6454b94717a18fe408bc1bec33b0d6761c677874732323cac933717933766345",
+      "unit": "ns",
+      "value": 0.422126
+    },
+    "stage.grt.setup_worst_slack": {
+      "path": "logs/sky130hd/ibex/base/5_1_grt.json",
+      "reference": "globalroute__timing__setup__ws",
+      "sha256": "6454b94717a18fe408bc1bec33b0d6761c677874732323cac933717933766345",
+      "unit": "ns",
+      "value": -0.512707
+    },
+    "stage.grt.standard_cell_area": {
+      "path": "logs/sky130hd/ibex/base/5_1_grt.json",
+      "reference": "globalroute__design__instance__area__stdcell",
+      "sha256": "6454b94717a18fe408bc1bec33b0d6761c677874732323cac933717933766345",
+      "unit": "um2",
+      "value": 177500
+    },
+    "stage.grt.standard_cell_count": {
+      "path": "logs/sky130hd/ibex/base/5_1_grt.json",
+      "reference": "globalroute__design__instance__count__stdcell",
+      "sha256": "6454b94717a18fe408bc1bec33b0d6761c677874732323cac933717933766345",
+      "unit": "count",
+      "value": 21771
+    },
+    "stage.synth.standard_cell_count": {
+      "path": "logs/sky130hd/ibex/base/1_synth.json",
+      "reference": "synth__design__instance__count__stdcell",
+      "sha256": "25e2bdbfc57e33fe1ecb87ba9f152b696f3eff1aa1c841f47a8c75dd567bebd5",
+      "unit": "count",
+      "value": 14043
+    }
+  },
+  "permitted_utilizations": [
+    42,
+    46,
+    38
+  ],
+  "physical_feasibility": "UNVERIFIED",
+  "physical_gates": {
+    "artifact_integrity": "PASSED",
+    "connectivity": "NOT_CHECKED",
+    "elaboration": "NOT_CHECKED",
+    "equivalence": "NOT_CHECKED",
+    "extraction": "BLOCKED",
+    "functional_regression": "NOT_CHECKED",
+    "gds_generation": "NOT_CHECKED",
+    "gds_reopen": "NOT_CHECKED",
+    "hold": "BLOCKED",
+    "input_identity": "PASSED",
+    "lvs": "NOT_CHECKED",
+    "physical_stages": "NOT_CHECKED",
+    "platform_drc": "NOT_CHECKED",
+    "router": "NOT_CHECKED",
+    "setup": "BLOCKED",
+    "synthesis": "PASSED",
+    "timing_coverage": "BLOCKED"
+  },
+  "pinned_image": "openroad/orfs@sha256:8eff077230b86729f6248b34eeab370e486fa4052d34c60d9067e3e4aa720987",
+  "plan_sha256": "370804f5ef61ba77f425781714e3c558c785d94759ac56e24138a05f09bcb22f",
+  "platform": "sky130hd",
+  "report_sha256": "9f79c1473ad59b51122d84818fda7200f265ea451ec901da23064a54b22fd1d9",
+  "run_id": "cd0f7e377a1f42bd9fb4cdd6493f9f64",
+  "schema_version": 1,
+  "stop_reason": "VERIFIED_CHECKPOINT",
+  "target_stage": "grt"
+}
