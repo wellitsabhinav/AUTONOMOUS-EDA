@@ -8,8 +8,8 @@ Create an operator-owned TOML file. Paths under `[roots]` must be absolute, cano
 
 ```toml
 [roots]
-docs = "${REPO_ROOT}/docs"
-archive = "${REPO_ROOT}/.local/mcp-reference"
+docs = "C:/eda/autonomous-eda/docs"
+archive = "C:/eda/autonomous-eda/.local/mcp-reference"
 
 [sources.contract]
 root = "docs"

@@ -2,7 +2,7 @@
 
 The workstream started from `15bb972485993fa6098a3a23789d14c72024b5d2`, the validated Milestone 12 merge. [Tracking issue #44](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/issues/44) · [Baseline checks](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/actions/runs/44044670089)
 
-The root README now contains the installation and GCD reproduction, an illustrated seven-stage physical tutorial, STA and independent acceptance, OpenTitan AES, Studio, agent and MCP usage, bounded optimization, the CLI and a failure and recovery catalog. The handbook was authored in `codex/readme-technical-handbook` in its own worktree. After Milestone 12B merged, the workstream rebased to validated `f2f35531593f27b11ed2eafe81a6bd097b725620` and added its verified OpenSTA, DV, bounded proof, readback and admission evidence. [Rebase baseline checks](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/actions/runs/44050842183) [Milestone 12B #45](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/pull/45)
+The root README now contains the installation and GCD reproduction, an illustrated seven-stage physical tutorial, STA and independent acceptance, OpenTitan AES, Studio, agent and MCP usage, bounded optimization, the CLI and a failure and recovery catalog. After Milestone 12B merged, the handbook was updated against validated `f2f35531593f27b11ed2eafe81a6bd097b725620` and added its verified OpenSTA, DV, bounded proof, readback and admission evidence. [Baseline checks](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/actions/runs/44050842183) · [Milestone 12B #45](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/pull/45)
 
 The final handbook content and documentation checks are in `b0bc1c39bd7fa7607718d1244ca9e64f83071745`. The follow-up commit records the validation of that content.
 
@@ -31,12 +31,12 @@ Documentation tests parse the README examples through the real `argparse` tree, 
 
 The parser checks 83 standalone CLI examples and one inline example for each of the 19 command families. This includes the 12B `--diagnostic-budget`, `--multi-clock` and `--seed` examples, plus the documented controller budget, profile, coverage, deck and report scopes.
 
-| Validation on the rebased worktree | Result |
+| Validation at the updated revision | Result |
 | --- | --- |
 | `python -m pytest -q tests/test_documentation.py tests/test_visual_artifacts.py` | 15 passed |
 | Full pytest suite with optional visualization and MCP dependencies | Windows Python 3.12.5, 288 passed and 16 optional skips. WSL2 Python 3.12.3, 287 passed and 17 optional skips. |
 | Ruff lint and format, strict mypy, dependency check | Passed. Ruff format checked 171 files. Mypy checked 119 source files. |
-| Native CLI readback on the rebased checkout | GCD plan byte-identical to the fresh native run plan. The bound 12B receipt returned Level 2, failed implementation, and blocked physical and design qualification. |
+| Native CLI readback | GCD plan byte-identical to the fresh native run plan. The bound 12B receipt returned Level 2, failed implementation, and blocked physical and design qualification. |
 | GitHub Markdown and browser rendering | GitHub `gfm` Markdown rendered 19 major sections, 25 available figures and 16 tables. Mermaid 11.12.0 parsed and rendered all four diagrams. Headless Edge 157 verified desktop at 1,440 px and mobile at 390 px with no page-level horizontal overflow. Wide tables retain local scrolling. |
 
 ## Scope and remaining work

@@ -11,7 +11,7 @@
         "io-report.json"
       ],
       "source_sha256": [
-        "d02591af0492b7e55a789a3b330bb375d09374910543d3d556cd44e72b3141ea"
+        "d465ac6c0c1528e9a9bfcbd88e37b2a300462a8ab978fc855e9a2a4769a23a5a"
       ],
       "image_sha256": "36e02f28918271b304c12b1a1e69b0039d2aa33abbc220aec003a339de7f6ab3",
       "renderer": "matplotlib-agg",
@@ -40,7 +40,7 @@
         "io-report.json"
       ],
       "source_sha256": [
-        "d02591af0492b7e55a789a3b330bb375d09374910543d3d556cd44e72b3141ea"
+        "d465ac6c0c1528e9a9bfcbd88e37b2a300462a8ab978fc855e9a2a4769a23a5a"
       ],
       "image_sha256": "d7d250727272d3d4648e41621470b352a60f02b6247d1257d3968c45f752b6d5",
       "renderer": "matplotlib-agg",

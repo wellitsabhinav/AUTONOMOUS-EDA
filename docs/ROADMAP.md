@@ -1,6 +1,6 @@
 # Roadmap
 
-Use one reviewable PR from validated `main` at a time. Each milestone issue records its acceptance criteria and prerequisites. The names and numbers on older local branches identify the prototype sequence. Promote their deterministic code and evidence in dependency order.
+Use one reviewable PR from validated `main` at a time. Each milestone issue records its acceptance criteria and prerequisites. Promote deterministic code and evidence in dependency order.
 
 | Milestone issue | Acceptance | Depends on |
 | --- | --- | --- |

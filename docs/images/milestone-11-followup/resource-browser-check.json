@@ -18,7 +18,7 @@
   },
   "generated_at": "2026-11-15T16:41:24.069Z",
   "generation_command": [
-    "${REPO_ROOT}\\tests\\studio_browser.mjs",
+    "${REPO_ROOT}/tests/studio_browser.mjs",
     "http://127.0.0.1:8781/",
     "experiments/m11-followup-gcd-browser-02",
     "resources",

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "placeholder": "${REPO_ROOT}",
+  "artifacts": {
+    "docs/evidence/gcd-recovery/recovery.json": {
+      "native_sha256": "6e7d6d1d4f69492d79d56652ad44c9917ac053a86a6b9ddbb9f22af50591e7d7",
+      "published_sha256": "97f9597c1d202bfda5ea851f373816c0d61cce736a3a2ecf65ec6aa133e2663f"
+    },
+    "docs/evidence/opentitan-aes/m12b/studio-browser.json": {
+      "native_sha256": "e12f58f3e87f09a8a32a67a2d913cbe959653933e31d728d549b95bc5867d365",
+      "published_sha256": "97b8b2523bf79fb64bd072031f7c0d3aae37afc57da2399cd9e488c5760da993"
+    },
+    "docs/evidence/opentitan-aes/qualification/studio-browser.json": {
+      "native_sha256": "0c695b3576757501e6f0e6fe19d1a33405a13c0d52ddd6e6f73adb6315208717",
+      "published_sha256": "e383f500cb3cba8b2770e41a14ec33c5b454abb2ffc4140aa4ccc890711492de"
+    },
+    "docs/evidence/resource-telemetry/gcd-changed-cap-retry.json": {
+      "native_sha256": "4413047990ce0b130860ca77f6160a9002438d19b6309cd701eab65b467050f5",
+      "published_sha256": "c458fddecc1621cb1b787d04ce416bf61168895c362cb9089c333cbae7037ae2"
+    },
+    "docs/images/examples/io-integration/chip-report.json": {
+      "native_sha256": "a03090ce9545a3aa0a5b6a1013edf44a9e6dacee6c65635a12a8a0fe59b692d0",
+      "published_sha256": "33e57990c2d9bec4a020099b6e1e31f82eb5b5145b844883d7d77f09746b4502"
+    },
+    "docs/images/examples/io-placement/io-report.json": {
+      "native_sha256": "d02591af0492b7e55a789a3b330bb375d09374910543d3d556cd44e72b3141ea",
+      "published_sha256": "d465ac6c0c1528e9a9bfcbd88e37b2a300462a8ab978fc855e9a2a4769a23a5a"
+    },
+    "docs/images/examples/verification-regression/acceptance.json": {
+      "native_sha256": "60c46f720397e3de47f2c7e2ec21a7c2826d91d5d943784750b6965c95867153",
+      "published_sha256": "27a45eb792414a3a9c51bef32c0b451e157fc9935e0c1643e0459c4a1c8a9577"
+    },
+    "docs/images/milestone-11-followup/resource-browser-check.json": {
+      "native_sha256": "7430de60e7af8c32b6545c153a749d40415bc9e4ff2617056d83c40d5293c4d5",
+      "published_sha256": "d434c357cdf7b52d517367720c6f376e0aecac2b95a26caf6b1bcc234ef408a2"
+    },
+    "docs/images/milestone-11/resource-browser-check.json": {
+      "native_sha256": "278f2c374dbaea2a362f5d43686627dc908315b8afdfe185ee54a2f2a4542d33",
+      "published_sha256": "148d11166b13fe996fbd599dba3473542934da2f2929b873a7b72bd39ca31cb0"
+    }
+  }
+}

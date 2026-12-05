@@ -333,12 +333,28 @@ def test_gcd_walkthrough_publication_matches_recorded_evidence() -> None:
     assert record["source_sha256"] == [finish[path] for path in record["source_artifacts"]]
 
 
+def test_publication_redactions_bind_the_shared_artifacts() -> None:
+    recorded = json.loads((ROOT / "docs/evidence/publication-redactions.json").read_bytes())
+    assert recorded["schema_version"] == 1
+    assert recorded["placeholder"] == "${REPO_ROOT}"
+    assert recorded["artifacts"]
+    for relative_path, hashes in recorded["artifacts"].items():
+        artifact = (ROOT / relative_path).resolve()
+        assert artifact.is_relative_to(ROOT)
+        assert sha256(artifact) == hashes["published_sha256"]
+        assert re.fullmatch(r"[0-9a-f]{64}", hashes["native_sha256"])
+        assert hashes["native_sha256"] != hashes["published_sha256"]
+        assert recorded["placeholder"] in artifact.read_text(encoding="utf-8")
+
+
 def test_chip_figure_sources_match_run_and_receipts() -> None:
     folder = ROOT / "docs/images/examples/io-integration"
     source = folder / "chip-report.json"
     report = json.loads(source.read_bytes())
     provenance = json.loads((folder / "provenance.json").read_bytes())
     digest = sha256(source)
+    redactions = json.loads((ROOT / "docs/evidence/publication-redactions.json").read_bytes())
+    native_digest = redactions["artifacts"][source.relative_to(ROOT).as_posix()]["native_sha256"]
     gds = report["stages"]["chip_gds"]
     gds_path = (Path(gds["receipt"]).parent / "chip.gds").as_posix()
     assert provenance["local_source_artifacts"][gds_path]["sha256"] == gds["outputs"]["chip.gds"]
@@ -347,7 +363,7 @@ def test_chip_figure_sources_match_run_and_receipts() -> None:
         == report["stages"]["independent_reopening"]["inputs"]["chip.gds"]
     )
     for image in provenance["images"].values():
-        assert image["run_id"] == provenance["run_id"] == digest[:32]
+        assert image["run_id"] == provenance["run_id"] == native_digest[:32]
         assert image["image_sha256"] == sha256(folder / image["filename"])
         assert image["render_configuration"]["command"]
         assert image["render_configuration"]["top"] == report["top"]

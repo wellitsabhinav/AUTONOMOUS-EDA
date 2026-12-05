@@ -2,10 +2,9 @@
 
 ## Baseline audit
 
-The checkout at `${REPO_ROOT}` started clean on `codex/milestone-10e-integration` at
-`e9302feecb0ab321ae1852547c916fc1cc911122`. The local `main` ref was
-`c4553b92dafbf51c13865e510632a490d2dc69ac`. The GitHub branch API confirmed that remote
-`main` matched the requested baseline, `c19929b8255924ab60d8b9ec51e2289bbac8a6d9`.
+The checkout was clean at `e9302feecb0ab321ae1852547c916fc1cc911122`.
+The GitHub branch API confirmed that `main` matched the requested baseline,
+`c19929b8255924ab60d8b9ec51e2289bbac8a6d9`.
 PR #33 was merged, its four checks succeeded, and it had no inline review threads.
 There were no open PRs at the audit. Issues #12, #11 and #24 were open.
 [Main CI](https://github.com/wellitsabhinav/AUTONOMOUS-EDA/actions/runs/43722346237) ·
@@ -24,7 +23,7 @@ There were no open PRs at the audit. Issues #12, #11 and #24 were open.
 | Working EDA distribution | `AutonomousEDA`, Linux 6.18.33.2-microsoft-standard-WSL2, four CPUs | `uname -r`, `nproc` |
 | WSL effective RAM and swap | 4,106,866,688 B total, 3,503,570,944 B available at sampling, 0 B swap | `free -b` |
 | Docker | 29.1.3, cgroup v2, four CPUs and 4,106,866,688 B visible | `docker version`, `docker info` |
-| Experiment filesystem | 362,531,516,416 B capacity and 176,388,739,072 B available at sampling | `df -B1 ${REPO_ROOT}` |
+| Experiment filesystem | 362,531,516,416 B capacity and 176,388,739,072 B available at sampling | `df -B1 .` from the repository root |
 | Host tools | Python 3.12.5 (Windows), Python 3.12.3 (WSL), Yosys 0.30+48 (Windows) | Tool version probes |
 | Pinned ORFS image | `openroad/orfs@sha256:8eff077230b86729f6248b34eeab370e486fa4052d34c60d9067e3e4aa720987` | Docker image ID and repository digest |
 | Native ORFS tools | Yosys 0.68+post, KLayout 0.30.12, OpenROAD banner reports `unknown` | Pinned GCD synthesis, finish and stage logs |
@@ -91,8 +90,9 @@ wsl -d AutonomousEDA -- free -b
 wsl -d AutonomousEDA -- docker info
 ```
 
+Run the readback from the repository root.
+
 ```bash
-cd ${REPO_ROOT}
 export PYTHONPATH=src
 python -m autonomous_eda report experiments/m10-aes-physical-01
 python -m autonomous_eda report experiments/m10-aes-physical-01 --profile physical

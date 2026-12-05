@@ -22,7 +22,7 @@ Create a local `mcp.toml`. Use an absolute, canonical directory and grant access
 
 ```toml
 [roots]
-archive = "${USER_HOME}/recorded-runs"
+archive = "/srv/eda/recorded-runs"
 
 [experiments.gcd]
 root = "archive"
@@ -67,8 +67,8 @@ For a host with Codex-style MCP configuration, use the absolute executable path 
 
 ```toml
 [mcp_servers.autonomous_eda]
-command = "${USER_HOME}/venv/bin/python"
-args = ["-I", "-m", "autonomous_eda", "mcp", "serve", "--config", "${USER_HOME}/mcp.toml"]
+command = "/opt/eda/venv/bin/python"
+args = ["-I", "-m", "autonomous_eda", "mcp", "serve", "--config", "/srv/eda/mcp.toml"]
 tool_timeout_sec = 25
 ```
 

@@ -18,7 +18,7 @@
   },
   "generated_at": "2026-11-17T08:47:03.443Z",
   "generation_command": [
-    "${REPO_ROOT}\\tests\\studio_browser.mjs",
+    "${REPO_ROOT}/tests/studio_browser.mjs",
     "http://127.0.0.1:8778/",
     "experiments/m12b-aes-browser-01",
     "resources",

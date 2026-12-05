@@ -11,7 +11,7 @@
         "acceptance.json"
       ],
       "source_sha256": [
-        "60c46f720397e3de47f2c7e2ec21a7c2826d91d5d943784750b6965c95867153"
+        "27a45eb792414a3a9c51bef32c0b451e157fc9935e0c1643e0459c4a1c8a9577"
       ],
       "image_sha256": "e483e91bf8f0096e2905c5efc3a325663abfde88cb0c98ad6a80488b5f5c65f7",
       "renderer": "matplotlib-agg",

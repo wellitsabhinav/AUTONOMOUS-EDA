@@ -45,6 +45,8 @@ Use `setup_worst_slack_ns` and `hold_worst_slack_ns` for the signed worst slacks
 
 New SQLite run databases use `user_version=2`. Legacy version 0 databases retain their original six-stage contract and are read without an in-place migration. Missing historical hashes, timestamps and tool versions stay unknown. Unsupported versions produce an error. Schema 1 JSON validates gate and metric references and acceptance consistency. Reload the original experiment directory to rehash the evidence bytes. The JSON alone describes the snapshot at extraction time.
 
+Published examples use `${REPO_ROOT}` in place of workstation paths. The publication receipt records the SHA-256 of each native capture and its redacted copy. Native run and decision IDs identify the original capture. [Publication redactions](evidence/publication-redactions.json)
+
 The controller invalidates changed or missing artifact hashes and dependent checkpoints. The execution lock prevents two controller dispatches against the same directory. The next resume reconciles unfinished attempts, archives stale outputs, and starts at the earliest invalid stage. Stage data and artifact payloads stay on disk. Large generated reports, GDS, and databases belong in ignored experiment directories.
 
 Controlled comparisons require matching design, input identities, constraints, settings, toolchain, corner and gate configuration. Deltas also require matching metric definition, units and stage. Use `--descriptive` to show side-by-side observations when inputs differ or provenance is incomplete. Missing power stays unknown. Comparison reports list each run's gate outcomes and acceptance and do not compute a Pareto frontier.
